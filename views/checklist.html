@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Чек-лист оценки производства</title>
+    <link rel="stylesheet" href="/style.css">
+    <style>
+        .checklist-container {
+            max-width: 1000px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+
+        .header-info {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .block-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .block-tab {
+            padding: 12px 20px;
+            background: #f8f9fa;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+            .block-tab.active {
+                background: #667eea;
+                color: white;
+                border-color: #667eea;
+            }
+
+            .block-tab.completed {
+                background: #28a745;
+                color: white;
+                border-color: #28a745;
+            }
+
+        .section {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.1);
+        }
+
+        .section-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .example-image-container {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .example-image {
+            max-width: 100%;
+            height: auto;
+            max-height: 300px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            border: 2px solid #e9ecef;
+        }
+
+        .image-fallback {
+            width: 100%;
+            max-width: 400px;
+            height: 250px;
+            background: #f8f9fa;
+            border: 2px dashed #dee2e6;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+            color: #6c757d;
+            font-style: italic;
+        }
+
+        .checklist-item {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .item-number {
+            font-weight: bold;
+            color: #667eea;
+            margin-right: 10px;
+        }
+
+        .item-text {
+            color: #333;
+            line-height: 1.5;
+            margin-bottom: 15px;
+        }
+
+        .answer-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .answer-btn {
+            padding: 10px 20px;
+            border: 2px solid #dee2e6;
+            border-radius: 6px;
+            background: white;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+            .answer-btn.yes {
+                border-color: #28a745;
+                color: #28a745;
+            }
+
+            .answer-btn.no {
+                border-color: #dc3545;
+                color: #dc3545;
+            }
+
+            .answer-btn.selected.yes {
+                background: #28a745;
+                color: white;
+            }
+
+            .answer-btn.selected.no {
+                background: #dc3545;
+                color: white;
+            }
+
+        .block-score {
+            background: #e7f3ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .block-score-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #007bff;
+        }
+
+        .score-excellent {
+            color: #28a745;
+        }
+
+        .score-good {
+            color: #17a2b8;
+        }
+
+        .score-satisfactory {
+            color: #ffc107;
+        }
+
+        .score-poor {
+            color: #dc3545;
+        }
+
+        .block-recommendation {
+            color: #666;
+            margin-top: 10px;
+        }
+
+        .navigation-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+        }
+
+        .nav-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+            .nav-btn.prev {
+                background: #6c757d;
+                color: white;
+            }
+
+            .nav-btn.next {
+                background: #007bff;
+                color: white;
+            }
+
+            .nav-btn.finish {
+                background: #28a745;
+                color: white;
+            }
+
+        .back-button {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+
+        .progress-bar {
+            background: #e9ecef;
+            border-radius: 10px;
+            height: 10px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            background: #28a745;
+            height: 100%;
+            transition: width 0.3s ease;
+        }
+
+        .progress-text {
+            text-align: center;
+            color: #666;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="checklist-container">
+            <button class="back-button" onclick="goBack()">← Назад к расписанию</button>
+
+            <div class="header-info">
+                <h1 id="checklistTitle">Оценка производственного цеха</h1>
+                <div id="userInfo"></div>
+                <div id="locationInfo"></div>
+            </div>
+
+            <div class="block-tabs" id="blockTabs">
+                <!-- Tabs will be generated here -->
+            </div>
+
+            <div id="progressSection">
+                <div class="progress-text">Общий прогресс: <span id="progressText">0%</span></div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <div id="currentBlockContent">
+                <div class="loading">Загрузка чек-листов...</div>
+            </div>
+
+            <div class="navigation-buttons" id="navButtons" style="display: none;">
+                <button class="nav-btn prev" onclick="prevBlock()">← Предыдущий блок</button>
+                <button class="nav-btn next" onclick="nextBlock()">Следующий блок →</button>
+                <button class="nav-btn finish" onclick="finishInspection()" style="display: none;">Завершить проверку →</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allChecklists = null;
+        let userData = null;
+        let currentLocation = null;
+        let currentBlockIndex = 0;
+        let blockAnswers = {};
+        let completedBlocks = new Set();
+
+        document.addEventListener('DOMContentLoaded', function () {
+            loadChecklists();
+        });
+
+        function goBack() {
+            if (confirm('Вернуться к расписанию? Несохраненные данные будут потеряны.')) {
+                window.location.href = '/schedule';
+            }
+        }
+
+        function loadChecklists() {
+            userData = JSON.parse(localStorage.getItem('user'));
+            currentLocation = localStorage.getItem('currentLocation');
+
+            if (!userData || !currentLocation) {
+                window.location.href = '/schedule';
+                return;
+            }
+
+            document.getElementById('userInfo').textContent =
+                `Проверяющий: ${userData.firstName} ${userData.lastName}`;
+            document.getElementById('locationInfo').textContent =
+                `Место: ${currentLocation}`;
+
+            fetch('/api/checklists')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        allChecklists = data.checklists;
+                        console.log('✅ Все чек-листы загружены:', Object.keys(allChecklists));
+                        initializeBlocks();
+                    } else {
+                        alert('Ошибка загрузки чек-листов');
+                    }
+                })
+                .catch(error => {
+                    console.error('Ошибка:', error);
+                    alert('Ошибка загрузки чек-листов');
+                });
+        }
+
+        function initializeBlocks() {
+            const blockTabs = document.getElementById('blockTabs');
+            const blocks = Object.keys(allChecklists);
+
+            blocks.forEach((block, index) => {
+                const tab = document.createElement('div');
+                tab.className = 'block-tab';
+                if (index === 0) tab.classList.add('active');
+                tab.textContent = `Блок ${block}`;
+                tab.onclick = () => switchBlock(index);
+                blockTabs.appendChild(tab);
+            });
+
+            loadBlockContent(currentBlockIndex);
+            document.getElementById('navButtons').style.display = 'flex';
+            updateNavigationButtons();
+        }
+
+        function switchBlock(index) {
+            currentBlockIndex = index;
+            const tabs = document.querySelectorAll('.block-tab');
+            tabs.forEach((tab, i) => {
+                tab.classList.toggle('active', i === index);
+            });
+            loadBlockContent(index);
+            updateNavigationButtons();
+        }
+
+        function loadBlockContent(blockIndex) {
+            const blocks = Object.keys(allChecklists);
+            const currentBlock = blocks[blockIndex];
+            const checklist = allChecklists[currentBlock];
+
+            let html = `
+                    <div class="section">
+                        <div class="section-title">${checklist.title}</div>
+                `;
+
+            checklist.sections.forEach(section => {
+                html += `
+                        <div class="example-image-container">
+                            <img src="${section.image}" alt="Пример правильного состояния" class="example-image" onerror="handleImageError(this)">
+                            <div class="image-fallback" style="display: none;">
+                                📷 Пример правильного состояния<br>
+                                [${section.image.split('/').pop()}]
+                            </div>
+                        </div>
+                    `;
+
+                section.items.forEach(item => {
+                    const isAnswered = blockAnswers[currentBlock] && blockAnswers[currentBlock][item.id] !== undefined;
+                    const answer = isAnswered ? blockAnswers[currentBlock][item.id] : null;
+
+                    html += `
+                            <div class="checklist-item">
+                                <div class="item-text">
+                                    <span class="item-number">${item.id}</span>
+                                    ${item.text}
+                                </div>
+                                <div class="answer-buttons">
+                                    <button class="answer-btn yes ${answer === true ? 'selected' : ''}"
+                                            onclick="selectAnswer('${currentBlock}', '${item.id}', true)">
+                                        ✅ Соответствует
+                                    </button>
+                                    <button class="answer-btn no ${answer === false ? 'selected' : ''}"
+                                            onclick="selectAnswer('${currentBlock}', '${item.id}', false)">
+                                        ❌ Не соответствует
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                });
+            });
+
+            // Добавляем оценку блока
+            const blockScore = calculateBlockScore(currentBlock);
+            html += `
+                    <div class="block-score">
+                        <div>Рекомендуемая оценка для блока ${currentBlock}:</div>
+                        <div class="block-score-value ${getScoreClass(blockScore)}">${blockScore}%</div>
+                        <div class="block-recommendation">${getRecommendation(blockScore)}</div>
+                    </div>
+                `;
+
+            html += `</div>`;
+
+            document.getElementById('currentBlockContent').innerHTML = html;
+            updateProgress();
+        }
+
+        function selectAnswer(block, itemId, isYes) {
+            console.log('=== DEBUG SELECT ANSWER ===');
+            console.log('Block:', block);
+            console.log('Item ID:', itemId);
+            console.log('Answer:', isYes);
+
+            if (!blockAnswers[block]) blockAnswers[block] = {};
+            blockAnswers[block][itemId] = isYes;
+
+            // Обновляем стили кнопок
+            const buttons = document.querySelectorAll(`[onclick="selectAnswer('${block}', '${itemId}', true)"], [onclick="selectAnswer('${block}', '${itemId}', false)"]`);
+
+            console.log('Found buttons:', buttons.length);
+
+            buttons.forEach(btn => {
+                btn.classList.remove('selected');
+            });
+
+            const selectedBtn = document.querySelector(`[onclick="selectAnswer('${block}', '${itemId}', ${isYes})"]`);
+            if (selectedBtn) {
+                selectedBtn.classList.add('selected');
+            }
+
+            // Пересчитываем оценку блока
+            const blockScore = calculateBlockScore(block);
+            const blockScoreElement = document.querySelector('.block-score-value');
+            const blockRecommendationElement = document.querySelector('.block-recommendation');
+
+            if (blockScoreElement) {
+                blockScoreElement.textContent = `${blockScore}%`;
+                blockScoreElement.className = `block-score-value ${getScoreClass(blockScore)}`;
+            }
+            if (blockRecommendationElement) {
+                blockRecommendationElement.textContent = getRecommendation(blockScore);
+            }
+
+            checkBlockCompletion(block);
+            updateProgress();
+            updateNavigationButtons();
+        }
+
+        function getScoreClass(score) {
+            if (score >= 90) return 'score-excellent';
+            if (score >= 75) return 'score-good';
+            if (score >= 60) return 'score-satisfactory';
+            return 'score-poor';
+        }
+
+        function checkBlockCompletion(block) {
+            const checklist = allChecklists[block];
+            let allAnswered = true;
+            let totalItems = 0;
+
+            checklist.sections.forEach(section => {
+                section.items.forEach(item => {
+                    totalItems++;
+                    if (!blockAnswers[block] || blockAnswers[block][item.id] === undefined) {
+                        allAnswered = false;
+                    }
+                });
+            });
+
+            if (allAnswered && totalItems > 0) {
+                completedBlocks.add(block);
+                updateBlockTab(block, true);
+            } else {
+                completedBlocks.delete(block);
+                updateBlockTab(block, false);
+            }
+        }
+
+        function updateBlockTab(block, completed) {
+            const blocks = Object.keys(allChecklists);
+            const index = blocks.indexOf(block);
+            const tabs = document.querySelectorAll('.block-tab');
+            if (tabs[index]) {
+                tabs[index].classList.toggle('completed', completed);
+            }
+        }
+
+        function calculateBlockScore(block) {
+            if (!blockAnswers[block]) return 0;
+
+            const checklist = allChecklists[block];
+            let totalItems = 0;
+            let yesCount = 0;
+
+            checklist.sections.forEach(section => {
+                section.items.forEach(item => {
+                    totalItems++;
+                    if (blockAnswers[block][item.id] === true) {
+                        yesCount++;
+                    }
+                });
+            });
+
+            return totalItems > 0 ? Math.round((yesCount / totalItems) * 100) : 0;
+        }
+
+        function getRecommendation(score) {
+            if (score >= 90) return '✅ Отличное состояние';
+            if (score >= 75) return '⚠️ Хорошее состояние';
+            if (score >= 60) return '⚠️ Удовлетворительное состояние';
+            return '❌ Требуются улучшения';
+        }
+
+        function updateProgress() {
+            const blocks = Object.keys(allChecklists);
+            const totalBlocks = blocks.length;
+            const completedCount = completedBlocks.size;
+            const progress = (completedCount / totalBlocks) * 100;
+
+            document.getElementById('progressText').textContent = `${Math.round(progress)}%`;
+            document.getElementById('progressFill').style.width = `${progress}%`;
+        }
+
+        function updateNavigationButtons() {
+            const blocks = Object.keys(allChecklists);
+            const prevBtn = document.querySelector('.nav-btn.prev');
+            const nextBtn = document.querySelector('.nav-btn.next');
+            const finishBtn = document.querySelector('.nav-btn.finish');
+
+            prevBtn.style.display = currentBlockIndex > 0 ? 'block' : 'none';
+            nextBtn.style.display = currentBlockIndex < blocks.length - 1 ? 'block' : 'none';
+            finishBtn.style.display = currentBlockIndex === blocks.length - 1 ? 'block' : 'none';
+        }
+
+        function prevBlock() {
+            if (currentBlockIndex > 0) {
+                switchBlock(currentBlockIndex - 1);
+            }
+        }
+
+        function nextBlock() {
+            const blocks = Object.keys(allChecklists);
+            if (currentBlockIndex < blocks.length - 1) {
+                switchBlock(currentBlockIndex + 1);
+            }
+        }
+
+        function finishInspection() {
+            localStorage.setItem('blockAnswers', JSON.stringify(blockAnswers));
+            localStorage.setItem('completedBlocks', JSON.stringify(Array.from(completedBlocks)));
+            window.location.href = '/final-score';
+        }
+
+        function handleImageError(img) {
+            console.log('❌ Ошибка загрузки изображения:', img.src);
+            const container = img.parentElement;
+            const fallback = container.querySelector('.image-fallback');
+            if (fallback) {
+                fallback.style.display = 'flex';
+            }
+            img.style.display = 'none';
+        }
+    </script>
+</body>
+</html>

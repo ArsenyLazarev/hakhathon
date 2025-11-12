@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мое расписание дежурств</title>
+    <link rel="stylesheet" href="/style.css">
+    <style>
+        .schedule-container {
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+
+        .user-info {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .schedule-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            border-left: 4px solid #667eea;
+        }
+
+        .today-duty {
+            border-left-color: #28a745;
+            background: #f8fff9;
+            border: 2px solid #28a745;
+        }
+
+        .duty-day {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .duty-date {
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .duty-location {
+            color: #007bff;
+            font-weight: bold;
+            font-size: 18px;
+            margin-bottom: 15px;
+        }
+
+        .no-duties {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+            font-size: 18px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .start-button {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 8px;
+            font-size: 18px;
+            cursor: pointer;
+            margin-top: 10px;
+            font-weight: bold;
+            width: 100%;
+        }
+
+            .start-button:hover {
+                background: #218838;
+                transform: translateY(-2px);
+            }
+
+        .week-info {
+            text-align: center;
+            margin-bottom: 10px;
+            color: #e0e0e0;
+            font-size: 16px;
+        }
+
+        .back-button {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+
+            .back-button:hover {
+                background: #545b62;
+            }
+
+        .duty-count {
+            background: rgba(255,255,255,0.2);
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            font-size: 16px;
+        }
+
+        .today-badge {
+            background: #28a745;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 15px;
+            font-size: 14px;
+            margin-left: 10px;
+            font-weight: bold;
+        }
+
+        .today-section {
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="schedule-container">
+            <button class="back-button" onclick="goBack()">← Назад к входу</button>
+
+            <div class="user-info">
+                <h1 id="userName">Мое расписание дежурств</h1>
+                <div id="weekInfo" class="week-info"></div>
+                <div id="dutyCount" class="duty-count"></div>
+            </div>
+
+            <div id="todayDutySection" style="display: none;">
+                <div class="today-section">
+                    <h2>🎯 Дежурство на сегодня</h2>
+                    <div id="todayDutyCard"></div>
+                </div>
+            </div>
+
+            <div id="scheduleContent">
+                <div class="loading">Загрузка расписания...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            loadSchedule();
+        });
+
+        function goBack() {
+            localStorage.removeItem('user');
+            window.location.href = '/';
+        }
+
+        async function loadSchedule() {
+            const user = JSON.parse(localStorage.getItem('user'));
+
+            if (!user) {
+                window.location.href = '/';
+                return;
+            }
+
+            document.getElementById('userName').textContent =
+                `${user.firstName} ${user.lastName} - Расписание дежурств`;
+
+            try {
+                const response = await fetch('/api/schedule', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        firstName: user.firstName,
+                        lastName: user.lastName
+                    })
+                });
+
+                const result = await response.json();
+                displaySchedule(result);
+
+            } catch (error) {
+                console.error('Ошибка:', error);
+                document.getElementById('scheduleContent').innerHTML =
+                    '<div class="error">Ошибка загрузки расписания</div>';
+            }
+        }
+
+        function displaySchedule(data) {
+            const scheduleContent = document.getElementById('scheduleContent');
+            const weekInfo = document.getElementById('weekInfo');
+            const dutyCount = document.getElementById('dutyCount');
+            const todayDutySection = document.getElementById('todayDutySection');
+            const todayDutyCard = document.getElementById('todayDutyCard');
+
+            const weekStart = data.currentWeekDates[0];
+            const weekEnd = data.currentWeekDates[6];
+            weekInfo.textContent = `Текущая неделя: ${weekStart} - ${weekEnd}`;
+
+            dutyCount.textContent = `Дежурств на этой неделе: ${data.duties.length}`;
+
+            if (data.hasDutyToday) {
+                todayDutySection.style.display = 'block';
+                todayDutyCard.innerHTML = createDutyCard(data.todayDuty, true);
+            } else {
+                todayDutySection.style.display = 'none';
+            }
+
+            if (!data.hasDutiesThisWeek) {
+                scheduleContent.innerHTML = `
+                        <div class="no-duties">
+                            <h3>🚫 Дежурств на этой неделе нет</h3>
+                            <p>Вы не дежурите с ${weekStart} по ${weekEnd}</p>
+                        </div>
+                    `;
+                return;
+            }
+
+            let html = '<h2>📅 Дежурства на этой неделе</h2>';
+
+            data.duties.forEach(duty => {
+                if (duty.date !== data.today) {
+                    html += createDutyCard(duty, false);
+                }
+            });
+
+            scheduleContent.innerHTML = html;
+        }
+
+        function createDutyCard(duty, isToday) {
+            return `
+                    <div class="schedule-card ${isToday ? 'today-duty' : ''}">
+                        <div class="duty-day">
+                            ${duty.dayOfWeek}
+                            ${isToday ? '<span class="today-badge">СЕГОДНЯ</span>' : ''}
+                        </div>
+                        <div class="duty-date">
+                            ${duty.date}
+                        </div>
+                        <div class="duty-location">
+                            📍 ${duty.location}
+                        </div>
+                        ${isToday ? `
+                            <button class="start-button" onclick="startDuty('${duty.location}')">
+                                ✅ Начать дежурство
+                            </button>
+                        ` : ''}
+                    </div>
+                `;
+        }
+
+        function startDuty(location) {
+            const now = new Date();
+            const time = now.toLocaleTimeString('ru-RU');
+            const date = now.toLocaleDateString('ru-RU');
+
+            // Сохраняем информацию о местоположении
+            localStorage.setItem('currentLocation', location);
+
+            alert(`✅ Дежурство начато!\n\nДата: ${date}\nВремя начала: ${time}\nМесто: ${location}\n\nПереход к проверке цеха...`);
+
+            setTimeout(() => {
+                window.location.href = '/checklist';
+            }, 1500);
+        }
+    </script>
+</body>
+</html>

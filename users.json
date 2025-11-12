@@ -1,0 +1,22 @@
+[
+  {
+    "firstName": "Иван",
+    "lastName": "Иванов",
+    "password": "password123"
+  },
+  {
+    "firstName": "Петр",
+    "lastName": "Петров",
+    "password": "test123"
+  },
+  {
+    "firstName": "Мария",
+    "lastName": "Сидорова",
+    "password": "qwerty"
+  },
+  {
+    "firstName": "Сергей",
+    "lastName": "Сергеев",
+    "password": "123456"
+  }
+]

@@ -1,0 +1,90 @@
+[
+  {
+    "id": 1762958370031,
+    "timestamp": "2025-11-12T14:39:30.031Z",
+    "user": {
+      "firstName": "Иван",
+      "lastName": "Иванов"
+    },
+    "block": "A",
+    "answers": {
+      "A1": true,
+      "A2": true,
+      "A3": true,
+      "A4": true,
+      "A5": true,
+      "A6": true
+    },
+    "score": 100,
+    "recommendation": "✅ Отличное состояние! Участок соответствует всем требованиям. Рекомендуется оценка \"5\""
+  },
+  {
+    "id": 1762959279009,
+    "timestamp": "2025-11-12T14:54:39.009Z",
+    "user": {
+      "firstName": "Иван",
+      "lastName": "Иванов"
+    },
+    "location": "Производственный цех",
+    "blocks": {
+      "A": {
+        "A1": false
+      },
+      "C": {
+        "C1": true
+      }
+    },
+    "finalScore": 5,
+    "finalComment": ""
+  },
+  {
+    "id": 1762960762586,
+    "timestamp": "2025-11-12T15:19:22.586Z",
+    "user": {
+      "firstName": "Иван",
+      "lastName": "Иванов"
+    },
+    "location": "Производственный цех",
+    "blocks": {
+      "A": {
+        "A1": true,
+        "A2": true,
+        "A3": false,
+        "A4": true,
+        "A5": false,
+        "A6": true
+      }
+    },
+    "finalScore": 1,
+    "finalComment": "ужасно просто фу\n"
+  },
+  {
+    "id": 1762962076302,
+    "timestamp": "2025-11-12T15:41:16.303Z",
+    "user": {
+      "firstName": "Иван",
+      "lastName": "Иванов"
+    },
+    "location": "Производственный цех",
+    "blocks": {
+      "A": {
+        "A2": false,
+        "A1": false
+      }
+    },
+    "finalScore": 2,
+    "finalComment": "rtjt4jhw4eh"
+  },
+  {
+    "id": 1762962829331,
+    "timestamp": "2025-11-12T15:53:49.331Z",
+    "user": {
+      "firstName": "Иван",
+      "lastName": "Иванов"
+    },
+    "location": "Производственный цех",
+    "blocks": {},
+    "finalScore": 2,
+    "finalComment": ""
+  }
+]
