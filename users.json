@@ -7,14 +7,38 @@
   },
   {
     "firstName": "Петр",
-    "lastName": "Петров", 
+    "lastName": "Петров",
     "password": "test123",
     "role": "checker"
   },
   {
     "firstName": "Мария",
     "lastName": "Сидорова",
-    "password": "qwerty", 
+    "password": "qwerty",
+    "role": "checker"
+  },
+  {
+    "firstName": "Алексей",
+    "lastName": "Алексеев",
+    "password": "111111",
+    "role": "checker"
+  },
+  {
+    "firstName": "Елена",
+    "lastName": "Еленова",
+    "password": "222222",
+    "role": "checker"
+  },
+  {
+    "firstName": "Дмитрий",
+    "lastName": "Дмитриев",
+    "password": "333333",
+    "role": "checker"
+  },
+  {
+    "firstName": "Ольга",
+    "lastName": "Ольгова",
+    "password": "444444",
     "role": "checker"
   },
   {

@@ -20,8 +20,8 @@ function getLocalIP() {
     return 'localhost';
 }
 
-app.use(bodyParser.json());
-app.use(bodyParser.urlencoded({ extended: true }));
+app.use(bodyParser.json({ limit: '50mb' }));
+app.use(bodyParser.urlencoded({ extended: true, limit: '50mb' }));
 app.use(express.static('public'));
 
 app.use((req, res, next) => {
@@ -39,13 +39,47 @@ function loadUsers() {
     }
 }
 
-// Загрузка расписания дежурств
+// Загрузка расписания проверок
 function loadSchedule() {
     try {
         const data = fs.readFileSync('schedule.json', 'utf8');
         return JSON.parse(data);
     } catch (error) {
         return [];
+    }
+}
+
+// Сохранение расписания проверок
+function saveSchedule(schedule) {
+    try {
+        fs.writeFileSync('schedule.json', JSON.stringify(schedule, null, 2));
+        return true;
+    } catch (error) {
+        console.error('Ошибка сохранения расписания:', error);
+        return false;
+    }
+}
+
+// Загрузка отмен проверок
+function loadCancellations() {
+    try {
+        const data = fs.readFileSync('cancellations.json', 'utf8');
+        return JSON.parse(data);
+    } catch (error) {
+        return [];
+    }
+}
+
+// Сохранение отмен проверок
+function saveCancellation(cancellation) {
+    try {
+        const cancellations = loadCancellations();
+        cancellations.push(cancellation);
+        fs.writeFileSync('cancellations.json', JSON.stringify(cancellations, null, 2));
+        return true;
+    } catch (error) {
+        console.error('Ошибка сохранения отмены:', error);
+        return false;
     }
 }
 
@@ -95,6 +129,96 @@ function getCurrentWeekDates() {
     ];
 }
 
+// Получение случайного проверяющего (кроме отменяющего и уже проверявших на неделе)
+function getRandomInspector(excludingUser, currentWeekDates) {
+    const users = loadUsers().filter(user => user.role === 'checker');
+    const schedule = loadSchedule();
+
+    // Получаем всех, кто уже проверял на этой неделе
+    const inspectorsThisWeek = schedule
+        .filter(inspection => currentWeekDates.includes(inspection.date))
+        .map(inspection => `${inspection.firstName} ${inspection.lastName}`);
+
+    // Доступные проверяющие (кроме отменяющего и уже проверявших)
+    const availableInspectors = users.filter(user => {
+        const fullName = `${user.firstName} ${user.lastName}`;
+        const excludingFullName = `${excludingUser.firstName} ${excludingUser.lastName}`;
+
+        return fullName !== excludingFullName &&
+            !inspectorsThisWeek.includes(fullName);
+    });
+
+    if (availableInspectors.length === 0) {
+        // Если нет доступных, берем любого кроме отменяющего
+        const fallbackInspectors = users.filter(user =>
+            `${user.firstName} ${user.lastName}` !== `${excludingUser.firstName} ${excludingUser.lastName}`
+        );
+        return fallbackInspectors.length > 0 ?
+            fallbackInspectors[Math.floor(Math.random() * fallbackInspectors.length)] :
+            null;
+    }
+
+    return availableInspectors[Math.floor(Math.random() * availableInspectors.length)];
+}
+
+// Перенос проверки другому проверяющему
+function transferInspection(originalDate, originalUser, newInspector) {
+    const schedule = loadSchedule();
+
+    // Находим оригинальную проверку
+    const inspectionIndex = schedule.findIndex(inspection =>
+        inspection.date === originalDate &&
+        inspection.firstName === originalUser.firstName &&
+        inspection.lastName === originalUser.lastName
+    );
+
+    if (inspectionIndex === -1) {
+        return false;
+    }
+
+    // Создаем новую проверку для нового проверяющего
+    const originalInspection = schedule[inspectionIndex];
+    const newInspection = {
+        ...originalInspection,
+        firstName: newInspector.firstName,
+        lastName: newInspector.lastName
+    };
+
+    // Удаляем старую проверку и добавляем новую
+    schedule.splice(inspectionIndex, 1);
+    schedule.push(newInspection);
+
+    return saveSchedule(schedule);
+}
+
+// НОВАЯ ФУНКЦИЯ: Расчет статистики проблем для фотографий и комментариев
+function calculateIssuesSummary(blocks) {
+    let totalIssues = 0;
+    let criticalIssues = 0;
+    let issuesWithPhotos = 0;
+    let issuesWithComments = 0;
+
+    if (!blocks) return { totalIssues, criticalIssues, issuesWithPhotos, issuesWithComments };
+
+    Object.values(blocks).forEach(blockAnswers => {
+        Object.values(blockAnswers).forEach(answer => {
+            if (answer.issue && answer.answer === false) {
+                totalIssues++;
+                if (answer.issue.isCritical) criticalIssues++;
+                if (answer.issue.photo) issuesWithPhotos++;
+                if (answer.issue.comment && answer.issue.comment.trim() !== '') issuesWithComments++;
+            }
+        });
+    });
+
+    return {
+        totalIssues,
+        criticalIssues,
+        issuesWithPhotos,
+        issuesWithComments
+    };
+}
+
 // Главная страница (вход)
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'), {
@@ -102,7 +226,9 @@ app.get('/', (req, res) => {
     });
 });
 
-// Страница расписания (для checker)
+// ИСПРАВЛЕНЫ ПУТИ - теперь файлы из папки views
+
+// Страница расписания проверок
 app.get('/schedule', (req, res) => {
     res.sendFile(path.join(__dirname, 'views', 'schedule.html'), {
         headers: { 'Content-Type': 'text/html; charset=utf-8' }
@@ -126,6 +252,13 @@ app.get('/checklist', (req, res) => {
 // Страница итоговой оценки
 app.get('/final-score', (req, res) => {
     res.sendFile(path.join(__dirname, 'views', 'final-score.html'), {
+        headers: { 'Content-Type': 'text/html; charset=utf-8' }
+    });
+});
+
+// Страница приветствия
+app.get('/welcome', (req, res) => {
+    res.sendFile(path.join(__dirname, 'views', 'welcome.html'), {
         headers: { 'Content-Type': 'text/html; charset=utf-8' }
     });
 });
@@ -155,7 +288,7 @@ app.post('/auth', (req, res) => {
             user: {
                 firstName: user.firstName,
                 lastName: user.lastName,
-                role: user.role || 'checker' // По умолчанию checker
+                role: user.role || 'checker'
             }
         });
     } else {
@@ -166,7 +299,7 @@ app.post('/auth', (req, res) => {
     }
 });
 
-// API для получения расписания
+// API для получения расписания проверок
 app.post('/api/schedule', (req, res) => {
     const { firstName, lastName } = req.body;
 
@@ -180,35 +313,98 @@ app.post('/api/schedule', (req, res) => {
     const schedule = loadSchedule();
     const today = getToday();
     const currentWeekDates = getCurrentWeekDates();
+    const cancellations = loadCancellations();
 
-    const allUserDuties = schedule.filter(duty =>
-        duty.firstName.toLowerCase() === firstName.toLowerCase() &&
-        duty.lastName.toLowerCase() === lastName.toLowerCase()
+    const allUserInspections = schedule.filter(inspection =>
+        inspection.firstName.toLowerCase() === firstName.toLowerCase() &&
+        inspection.lastName.toLowerCase() === lastName.toLowerCase()
     );
 
-    const currentWeekDuties = allUserDuties.filter(duty =>
-        currentWeekDates.includes(duty.date)
+    const currentWeekInspections = allUserInspections.filter(inspection =>
+        currentWeekDates.includes(inspection.date)
     );
 
-    const todayDuty = allUserDuties.find(duty => duty.date === today);
+    const todayInspection = allUserInspections.find(inspection => inspection.date === today);
+
+    // Проверяем, есть ли отмены для пользователя
+    const userCancellations = cancellations.filter(cancellation =>
+        cancellation.user.firstName.toLowerCase() === firstName.toLowerCase() &&
+        cancellation.user.lastName.toLowerCase() === lastName.toLowerCase() &&
+        currentWeekDates.includes(cancellation.originalDate)
+    );
 
     res.json({
         success: true,
         today: today,
         currentWeekDates: currentWeekDates,
-        hasDutiesThisWeek: currentWeekDuties.length > 0,
-        duties: currentWeekDuties,
-        hasDutyToday: !!todayDuty,
-        todayDuty: todayDuty
+        hasInspectionsThisWeek: currentWeekInspections.length > 0,
+        inspections: currentWeekInspections,
+        hasInspectionToday: !!todayInspection,
+        todayInspection: todayInspection,
+        cancellations: userCancellations
     });
+});
+
+// API для отмены проверки
+app.post('/api/cancel-inspection', (req, res) => {
+    const { user, inspectionDate, comment } = req.body;
+
+    if (!user || !inspectionDate) {
+        return res.status(400).json({
+            success: false,
+            message: 'Не все данные предоставлены'
+        });
+    }
+
+    const currentWeekDates = getCurrentWeekDates();
+    const newInspector = getRandomInspector(user, currentWeekDates);
+
+    if (!newInspector) {
+        return res.status(500).json({
+            success: false,
+            message: 'Не удалось найти замену для проверки'
+        });
+    }
+
+    // Переносим проверку новому проверяющему
+    const transferSuccess = transferInspection(inspectionDate, user, newInspector);
+
+    if (!transferSuccess) {
+        return res.status(500).json({
+            success: false,
+            message: 'Ошибка переноса проверки'
+        });
+    }
+
+    const cancellation = {
+        id: Date.now(),
+        timestamp: new Date().toISOString(),
+        user: user,
+        originalDate: inspectionDate,
+        comment: comment,
+        newInspector: {
+            firstName: newInspector.firstName,
+            lastName: newInspector.lastName
+        }
+    };
+
+    if (saveCancellation(cancellation)) {
+        res.json({
+            success: true,
+            message: 'Проверка успешно отменена и перенесена',
+            cancellation: cancellation
+        });
+    } else {
+        res.status(500).json({
+            success: false,
+            message: 'Ошибка отмены проверки'
+        });
+    }
 });
 
 // API для получения всех чек-листов
 app.get('/api/checklists', (req, res) => {
     const checklists = loadChecklists();
-
-    console.log('📋 Запрос всех чек-листов');
-    console.log('📋 Доступные блоки:', Object.keys(checklists));
 
     res.json({
         success: true,
@@ -216,13 +412,33 @@ app.get('/api/checklists', (req, res) => {
     });
 });
 
-// API для получения всех результатов проверок (для админа)
+// API для получения всех результатов проверок (для админ-панели)
 app.get('/api/inspections', (req, res) => {
     const results = loadInspectionResults();
 
     res.json({
         success: true,
         inspections: results
+    });
+});
+
+// API для получения всех отмен проверок (для админ-панели)
+app.get('/api/cancellations', (req, res) => {
+    const cancellations = loadCancellations();
+
+    res.json({
+        success: true,
+        cancellations: cancellations
+    });
+});
+
+// API для получения текущего расписания (для админ-панели)
+app.get('/api/full-schedule', (req, res) => {
+    const schedule = loadSchedule();
+
+    res.json({
+        success: true,
+        schedule: schedule
     });
 });
 
@@ -243,8 +459,10 @@ app.post('/api/inspection', (req, res) => {
         user: user,
         location: location,
         blocks: blocks,
-        finalScore: finalScore,
-        finalComment: finalComment
+        finalScore: parseInt(finalScore),
+        finalComment: finalComment,
+        // НОВОЕ: Добавляем статистику по проблемам
+        issuesSummary: calculateIssuesSummary(blocks)
     };
 
     if (saveInspectionResult(result)) {
@@ -260,19 +478,7 @@ app.post('/api/inspection', (req, res) => {
     }
 });
 
-// Запускаем на всех интерфейсах
-app.listen(PORT, '0.0.0.0', () => {
-    const localIP = getLocalIP();
-    console.log('='.repeat(50));
-    console.log('🚀 Сервер запущен!');
-    console.log(`📍 Локальный доступ: http://localhost:${PORT}`);
-    console.log(`📱 Доступ с телефона: http://${localIP}:${PORT}`);
-    console.log('='.repeat(50));
-    console.log('📋 Тестовые данные:');
-    console.log('   Иван Иванов / password123 → Checker → Расписание');
-    console.log('   Сергей Сергеев / 123456 → Admin → Админ-панель');
-    console.log('='.repeat(50));
-});
+// API для получения пользователей (для админ-панели)
 app.get('/api/users', (req, res) => {
     const users = loadUsers();
     res.json({
@@ -284,36 +490,22 @@ app.get('/api/users', (req, res) => {
         }))
     });
 });
-// API для получения всех результатов проверок (для админ-панели)
-app.get('/api/inspections', (req, res) => {
-    const results = loadInspectionResults();
 
-    res.json({
-        success: true,
-        inspections: results
-    });
-});
-
-// API для получения чек-листов (для редактора)
-app.get('/api/checklists', (req, res) => {
-    const checklists = loadChecklists();
-
-    res.json({
-        success: true,
-        checklists: checklists
-    });
-});
-
-// API для обновления чек-листа (заглушка)
-app.post('/api/checklist/:block', (req, res) => {
-    const block = req.params.block;
-    const updatedChecklist = req.body;
-
-    // Здесь будет логика сохранения измененного чек-листа
-    console.log(`Обновление чек-листа для блока ${block}:`, updatedChecklist);
-
-    res.json({
-        success: true,
-        message: `Чек-лист для блока ${block} обновлен`
-    });
+// Запускаем на всех интерфейсах
+app.listen(PORT, '0.0.0.0', () => {
+    const localIP = getLocalIP();
+    console.log('='.repeat(50));
+    console.log('🚀 Сервер запущен!');
+    console.log(`📍 Локальный доступ: http://localhost:${PORT}`);
+    console.log(`📱 Доступ с телефона: http://${localIP}:${PORT}`);
+    console.log('='.repeat(50));
+    console.log('📋 Тестовые данные:');
+    console.log('   Иван Иванов / password123 → Проверки → Может отменить');
+    console.log('   Петр Петров / test123 → Проверки → Может получить новую проверку');
+    console.log('   Сергей Сергеев / 123456 → Админ-панель');
+    console.log('='.repeat(50));
+    console.log('🆕 Новые функции:');
+    console.log('   📸 Обработка фотографий и комментариев');
+    console.log('   📊 Статистика проблем в проверках');
+    console.log('='.repeat(50));
 });

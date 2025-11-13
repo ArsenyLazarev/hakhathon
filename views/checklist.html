@@ -244,6 +244,86 @@
             color: #666;
             margin-bottom: 10px;
         }
+
+        /* Новые стили для фотографий и комментариев */
+        .issue-details {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 10px;
+            display: none;
+        }
+
+            .issue-details.active {
+                display: block;
+            }
+
+        .photo-section {
+            margin-bottom: 15px;
+        }
+
+        .photo-preview {
+            max-width: 200px;
+            max-height: 150px;
+            border: 2px dashed #dee2e6;
+            border-radius: 5px;
+            margin-top: 10px;
+            display: none;
+        }
+
+            .photo-preview.visible {
+                display: block;
+            }
+
+        .take-photo-btn {
+            background: #17a2b8;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+
+        .remove-photo-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .comment-section {
+            margin-bottom: 15px;
+        }
+
+        .comment-textarea {
+            width: 100%;
+            height: 80px;
+            padding: 10px;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            resize: vertical;
+            font-family: Arial, sans-serif;
+        }
+
+        .critical-checkbox {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+            .critical-checkbox input {
+                margin-right: 8px;
+                transform: scale(1.2);
+            }
+
+        .critical-label {
+            color: #dc3545;
+            font-weight: bold;
+        }
     </style>
 </head>
 <body>
@@ -307,10 +387,14 @@
                 return;
             }
 
-            document.getElementById('userInfo').textContent =
-                `Проверяющий: ${userData.firstName} ${userData.lastName}`;
-            document.getElementById('locationInfo').textContent =
-                `Место: ${currentLocation}`;
+            document.getElementById('userInfo').textContent = `Проверяющий: ${userData.firstName} ${userData.lastName}`;
+            document.getElementById('locationInfo').textContent = `Место: ${currentLocation}`;
+
+            // НЕ загружаем старые ответы - каждая проверка начинается с чистого листа
+            blockAnswers = {};
+            completedBlocks = new Set();
+
+            console.log('🆕 Начата новая проверка - чистый чек-лист');
 
             fetch('/api/checklists')
                 .then(response => response.json())
@@ -379,8 +463,10 @@
                     `;
 
                 section.items.forEach(item => {
-                    const isAnswered = blockAnswers[currentBlock] && blockAnswers[currentBlock][item.id] !== undefined;
-                    const answer = isAnswered ? blockAnswers[currentBlock][item.id] : null;
+                    // ВСЕГДА начинаем с неотвеченного состояния
+                    const answerData = blockAnswers[currentBlock] ? blockAnswers[currentBlock][item.id] : null;
+                    const isAnswered = answerData !== null && answerData !== undefined;
+                    const answer = isAnswered ? answerData.answer : null;
 
                     html += `
                             <div class="checklist-item">
@@ -406,32 +492,80 @@
             // Добавляем оценку блока
             const blockScore = calculateBlockScore(currentBlock);
             html += `
-                    <div class="block-score">
-                        <div>Рекомендуемая оценка для блока ${currentBlock}:</div>
-                        <div class="block-score-value ${getScoreClass(blockScore)}">${blockScore}%</div>
-                        <div class="block-recommendation">${getRecommendation(blockScore)}</div>
+                        <div class="block-score">
+                            <div>Рекомендуемая оценка для блока ${currentBlock}:</div>
+                            <div class="block-score-value ${getScoreClass(blockScore)}">${blockScore}%</div>
+                            <div class="block-recommendation">${getRecommendation(blockScore)}</div>
+                        </div>
                     </div>
                 `;
 
-            html += `</div>`;
-
             document.getElementById('currentBlockContent').innerHTML = html;
+
+            // Обновляем детали проблем после загрузки контента
+            updateAllIssueDetails(currentBlock);
             updateProgress();
         }
 
+        function updateAllIssueDetails(block) {
+            if (blockAnswers[block]) {
+                Object.keys(blockAnswers[block]).forEach(itemId => {
+                    const answerData = blockAnswers[block][itemId];
+                    updateIssueDetailsSection(block, itemId, answerData.answer);
+                });
+            }
+        }
+
         function selectAnswer(block, itemId, isYes) {
-            console.log('=== DEBUG SELECT ANSWER ===');
-            console.log('Block:', block);
-            console.log('Item ID:', itemId);
-            console.log('Answer:', isYes);
+            console.log('=== ВЫБОР ОТВЕТА ===');
+            console.log('Блок:', block);
+            console.log('Пункт:', itemId);
+            console.log('Ответ:', isYes ? 'Соответствует' : 'Не соответствует');
 
             if (!blockAnswers[block]) blockAnswers[block] = {};
-            blockAnswers[block][itemId] = isYes;
 
-            // Обновляем стили кнопок
+            // Сохраняем ответ пользователя
+            blockAnswers[block][itemId] = {
+                answer: isYes,
+                timestamp: new Date().toISOString()
+            };
+
+            // Если ответ "НЕ соответствует", добавляем структуру для деталей проблемы
+            if (!isYes) {
+                if (!blockAnswers[block][itemId].issue) {
+                    blockAnswers[block][itemId].issue = {
+                        photo: null,
+                        comment: '',
+                        isCritical: false
+                    };
+                }
+            } else {
+                // Если ответ изменился на "да", удаляем детали проблемы
+                if (blockAnswers[block][itemId].issue) {
+                    delete blockAnswers[block][itemId].issue;
+                }
+            }
+
+            // Сохраняем в localStorage
+            localStorage.setItem('blockAnswers', JSON.stringify(blockAnswers));
+
+            // Обновляем визуальное состояние кнопок
+            updateAnswerButtons(block, itemId, isYes);
+
+            // Показываем/скрываем секцию деталей проблемы
+            updateIssueDetailsSection(block, itemId, isYes);
+
+            // Пересчитываем и обновляем оценку
+            updateBlockScore(block);
+
+            // Проверяем завершение блока и обновляем прогресс
+            checkBlockCompletion(block);
+            updateProgress();
+            updateNavigationButtons();
+        }
+
+        function updateAnswerButtons(block, itemId, isYes) {
             const buttons = document.querySelectorAll(`[onclick="selectAnswer('${block}', '${itemId}', true)"], [onclick="selectAnswer('${block}', '${itemId}', false)"]`);
-
-            console.log('Found buttons:', buttons.length);
 
             buttons.forEach(btn => {
                 btn.classList.remove('selected');
@@ -441,30 +575,101 @@
             if (selectedBtn) {
                 selectedBtn.classList.add('selected');
             }
+        }
 
-            // Пересчитываем оценку блока
-            const blockScore = calculateBlockScore(block);
+        function updateIssueDetailsSection(block, itemId, isYes) {
+            // Находим родительский элемент пункта
+            const itemElement = document.querySelector(`[onclick*="selectAnswer('${block}', '${itemId}'"]`)?.closest('.checklist-item');
+            if (!itemElement) return;
+
+            let detailsSection = itemElement.querySelector('.issue-details');
+
+            if (!detailsSection && !isYes) {
+                detailsSection = document.createElement('div');
+                detailsSection.className = 'issue-details';
+                detailsSection.innerHTML = `
+                        <div class="photo-section">
+                            <strong>📷 Фотография проблемы:</strong>
+                            <div>
+                                <button type="button" class="take-photo-btn" onclick="openCamera('${block}', '${itemId}')">
+                                    📸 Сделать фото
+                                </button>
+                                <button type="button" class="remove-photo-btn" onclick="removePhoto('${block}', '${itemId}')" style="display: none;">
+                                    ❌ Удалить фото
+                                </button>
+                            </div>
+                            <img class="photo-preview" alt="Предпросмотр фото">
+                        </div>
+                        <div class="comment-section">
+                            <strong>💬 Комментарий к проблеме:</strong>
+                            <textarea class="comment-textarea" placeholder="Опишите проблему подробнее..." onchange="updateComment('${block}', '${itemId}', this.value)"></textarea>
+                        </div>
+                        <div class="critical-checkbox">
+                            <input type="checkbox" id="critical_${block}_${itemId}" onchange="updateCriticalFlag('${block}', '${itemId}', this.checked)">
+                            <label for="critical_${block}_${itemId}" class="critical-label">⚠️ Критическая ошибка</label>
+                        </div>
+                    `;
+                itemElement.appendChild(detailsSection);
+            }
+
+            if (detailsSection) {
+                if (isYes) {
+                    detailsSection.classList.remove('active');
+                } else {
+                    detailsSection.classList.add('active');
+                    // Восстанавливаем сохраненные данные
+                    const issueData = blockAnswers[block][itemId].issue;
+                    if (issueData) {
+                        const photoPreview = detailsSection.querySelector('.photo-preview');
+                        const removeBtn = detailsSection.querySelector('.remove-photo-btn');
+                        const textarea = detailsSection.querySelector('.comment-textarea');
+                        const checkbox = detailsSection.querySelector('input[type="checkbox"]');
+
+                        if (issueData.photo) {
+                            photoPreview.src = issueData.photo;
+                            photoPreview.classList.add('visible');
+                            removeBtn.style.display = 'inline-block';
+                        }
+
+                        if (textarea) textarea.value = issueData.comment || '';
+                        if (checkbox) checkbox.checked = issueData.isCritical || false;
+                    }
+                }
+            }
+        }
+
+        function updateBlockScore(block) {
+            const score = calculateBlockScore(block);
             const blockScoreElement = document.querySelector('.block-score-value');
             const blockRecommendationElement = document.querySelector('.block-recommendation');
 
             if (blockScoreElement) {
-                blockScoreElement.textContent = `${blockScore}%`;
-                blockScoreElement.className = `block-score-value ${getScoreClass(blockScore)}`;
+                blockScoreElement.textContent = `${score}%`;
+                blockScoreElement.className = `block-score-value ${getScoreClass(score)}`;
             }
             if (blockRecommendationElement) {
-                blockRecommendationElement.textContent = getRecommendation(blockScore);
+                blockRecommendationElement.textContent = getRecommendation(score);
             }
-
-            checkBlockCompletion(block);
-            updateProgress();
-            updateNavigationButtons();
         }
 
-        function getScoreClass(score) {
-            if (score >= 90) return 'score-excellent';
-            if (score >= 75) return 'score-good';
-            if (score >= 60) return 'score-satisfactory';
-            return 'score-poor';
+        function calculateBlockScore(block) {
+            if (!blockAnswers[block]) return 0;
+
+            const checklist = allChecklists[block];
+            let totalItems = 0;
+            let yesCount = 0;
+
+            checklist.sections.forEach(section => {
+                section.items.forEach(item => {
+                    totalItems++;
+                    const answerData = blockAnswers[block][item.id];
+                    if (answerData && answerData.answer === true) {
+                        yesCount++;
+                    }
+                });
+            });
+
+            return totalItems > 0 ? Math.round((yesCount / totalItems) * 100) : 0;
         }
 
         function checkBlockCompletion(block) {
@@ -499,23 +704,11 @@
             }
         }
 
-        function calculateBlockScore(block) {
-            if (!blockAnswers[block]) return 0;
-
-            const checklist = allChecklists[block];
-            let totalItems = 0;
-            let yesCount = 0;
-
-            checklist.sections.forEach(section => {
-                section.items.forEach(item => {
-                    totalItems++;
-                    if (blockAnswers[block][item.id] === true) {
-                        yesCount++;
-                    }
-                });
-            });
-
-            return totalItems > 0 ? Math.round((yesCount / totalItems) * 100) : 0;
+        function getScoreClass(score) {
+            if (score >= 90) return 'score-excellent';
+            if (score >= 75) return 'score-good';
+            if (score >= 60) return 'score-satisfactory';
+            return 'score-poor';
         }
 
         function getRecommendation(score) {
@@ -573,6 +766,75 @@
                 fallback.style.display = 'flex';
             }
             img.style.display = 'none';
+        }
+
+        // Функции для работы с фотографиями
+        function openCamera(block, itemId) {
+            alert('Функция камеры будет реализована в следующей версии. Пока можно использовать загрузку файла.');
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/*';
+            input.onchange = (e) => handleFileUpload(e, block, itemId);
+            input.click();
+        }
+
+        function handleFileUpload(event, block, itemId) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    updatePhoto(block, itemId, e.target.result);
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function updatePhoto(block, itemId, photoData) {
+            if (!blockAnswers[block][itemId].issue) {
+                blockAnswers[block][itemId].issue = {
+                    photo: photoData,
+                    comment: '',
+                    isCritical: false
+                };
+            } else {
+                blockAnswers[block][itemId].issue.photo = photoData;
+            }
+            localStorage.setItem('blockAnswers', JSON.stringify(blockAnswers));
+            updateIssueDetailsSection(block, itemId, false);
+        }
+
+        function removePhoto(block, itemId) {
+            if (blockAnswers[block][itemId].issue) {
+                blockAnswers[block][itemId].issue.photo = null;
+            }
+            localStorage.setItem('blockAnswers', JSON.stringify(blockAnswers));
+            updateIssueDetailsSection(block, itemId, false);
+        }
+
+        function updateComment(block, itemId, comment) {
+            if (!blockAnswers[block][itemId].issue) {
+                blockAnswers[block][itemId].issue = {
+                    photo: null,
+                    comment: comment,
+                    isCritical: false
+                };
+            } else {
+                blockAnswers[block][itemId].issue.comment = comment;
+            }
+            localStorage.setItem('blockAnswers', JSON.stringify(blockAnswers));
+        }
+
+        function updateCriticalFlag(block, itemId, isCritical) {
+            if (!blockAnswers[block][itemId].issue) {
+                blockAnswers[block][itemId].issue = {
+                    photo: null,
+                    comment: '',
+                    isCritical: isCritical
+                };
+            } else {
+                blockAnswers[block][itemId].issue.isCritical = isCritical;
+            }
+            localStorage.setItem('blockAnswers', JSON.stringify(blockAnswers));
         }
     </script>
 </body>

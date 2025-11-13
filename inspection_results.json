@@ -86,5 +86,135 @@
     "blocks": {},
     "finalScore": 2,
     "finalComment": ""
+  },
+  {
+    "id": 1763033963868,
+    "timestamp": "2025-11-13T11:39:23.868Z",
+    "user": {
+      "firstName": "Иван",
+      "lastName": "Иванов",
+      "role": "checker"
+    },
+    "location": "Производственный цех",
+    "blocks": {
+      "A": {
+        "A1": {
+          "answer": false,
+          "timestamp": "2025-11-13T11:30:25.583Z",
+          "issue": {
+            "photo": null,
+            "comment": "",
+            "isCritical": false
+          }
+        },
+        "A2": {
+          "answer": false,
+          "timestamp": "2025-11-13T11:30:45.342Z",
+          "issue": {
+            "photo": null,
+            "comment": "",
+            "isCritical": false
+          }
+        },
+        "A3": {
+          "answer": true,
+          "timestamp": "2025-11-13T11:30:47.445Z"
+        },
+        "A4": {
+          "answer": true,
+          "timestamp": "2025-11-13T11:30:48.374Z"
+        },
+        "A5": {
+          "answer": true,
+          "timestamp": "2025-11-13T11:30:49.365Z"
+        },
+        "A6": {
+          "answer": true,
+          "timestamp": "2025-11-13T11:30:50.189Z"
+        }
+      },
+      "B": {
+        "B1-6": {
+          "answer": true,
+          "timestamp": "2025-11-13T11:30:57.981Z"
+        },
+        "B1-5": {
+          "answer": true,
+          "timestamp": "2025-11-13T11:30:59.366Z"
+        },
+        "B1-4": {
+          "answer": true,
+          "timestamp": "2025-11-13T11:31:00.486Z"
+        },
+        "B1-1": {
+          "answer": true,
+          "timestamp": "2025-11-13T11:31:05.702Z"
+        },
+        "B1-3": {
+          "answer": false,
+          "timestamp": "2025-11-13T11:31:06.854Z",
+          "issue": {
+            "photo": null,
+            "comment": "",
+            "isCritical": false
+          }
+        },
+        "B1-2": {
+          "answer": false,
+          "timestamp": "2025-11-13T11:31:07.757Z",
+          "issue": {
+            "photo": null,
+            "comment": "",
+            "isCritical": false
+          }
+        },
+        "B2-1": {
+          "answer": true,
+          "timestamp": "2025-11-13T11:31:10.694Z"
+        },
+        "B2-2": {
+          "answer": true,
+          "timestamp": "2025-11-13T11:31:11.455Z"
+        },
+        "B2-3": {
+          "answer": true,
+          "timestamp": "2025-11-13T11:31:12.526Z"
+        },
+        "B2-4": {
+          "answer": true,
+          "timestamp": "2025-11-13T11:31:14.061Z"
+        },
+        "B2-5": {
+          "answer": true,
+          "timestamp": "2025-11-13T11:31:14.653Z"
+        },
+        "B2-6": {
+          "answer": true,
+          "timestamp": "2025-11-13T11:31:15.670Z"
+        }
+      },
+      "C": {
+        "C6": {
+          "answer": true,
+          "timestamp": "2025-11-13T11:31:19.221Z"
+        },
+        "C5": {
+          "answer": true,
+          "timestamp": "2025-11-13T11:31:20.318Z"
+        },
+        "C4": {
+          "answer": true,
+          "timestamp": "2025-11-13T11:31:20.870Z"
+        }
+      }
+    },
+    "finalScore": 4,
+    "finalComment": "всё хорошо",
+    "issuesSummary": {
+      "totalIssues": 4,
+      "criticalIssues": 0,
+      "issuesWithPhotos": 0,
+      "issuesWithComments": 0
+    }
   }
 ]
