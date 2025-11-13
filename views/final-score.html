@@ -197,6 +197,7 @@
             calculateFinalRecommendation();
         }
 
+        // В функции displayBlocksResults добавляем отображение проблем
         function displayBlocksResults() {
             const blocksResults = document.getElementById('blocksResults');
             let html = '';
@@ -205,12 +206,28 @@
                 const score = calculateBlockScore(block);
                 const scoreClass = getScoreClass(score);
 
+                // Считаем проблемы в блоке
+                let issuesCount = 0;
+                let criticalIssuesCount = 0;
+
+                Object.values(answers).forEach(answer => {
+                    // Если ответ объект и есть проблема
+                    if (typeof answer === 'object' && answer !== null && answer.issue) {
+                        issuesCount++;
+                        if (answer.issue.isCritical) criticalIssuesCount++;
+                    }
+                });
+
                 html += `
-                    <div class="block-result">
-                        <div class="block-name">Блок ${block}</div>
-                        <div class="block-score ${scoreClass}">${score}%</div>
-                    </div>
-                `;
+            <div class="block-result">
+                <div class="block-name">
+                    Блок ${block}
+                    ${issuesCount > 0 ? `<span style="color: #dc3545; margin-left: 10px;">❌ ${issuesCount} проблем</span>` : ''}
+                    ${criticalIssuesCount > 0 ? `<span style="color: #ff0000; margin-left: 5px;">⚠️ ${criticalIssuesCount} критических</span>` : ''}
+                </div>
+                <div class="block-score ${scoreClass}">${score}%</div>
+            </div>
+        `;
             }
 
             blocksResults.innerHTML = html;
@@ -221,7 +238,24 @@
 
             const answers = blockAnswers[block];
             const totalItems = Object.keys(answers).length;
-            const yesCount = Object.values(answers).filter(answer => answer === true).length;
+
+            // Считаем количество положительных ответов (без проблем)
+            let yesCount = 0;
+
+            Object.values(answers).forEach(answer => {
+                // Если ответ объект (с проблемой)
+                if (typeof answer === 'object' && answer !== null) {
+                    // Если ответ "да" И нет проблемы, считаем положительным
+                    if (answer.answer === true && !answer.issue) {
+                        yesCount++;
+                    }
+                    // Если ответ "нет" но есть проблема - не считаем положительным
+                }
+                // Если ответ просто boolean (старый формат)
+                else if (answer === true) {
+                    yesCount++;
+                }
+            });
 
             return totalItems > 0 ? Math.round((yesCount / totalItems) * 100) : 0;
         }
@@ -285,25 +319,26 @@
                 },
                 body: JSON.stringify(inspectionData)
             })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    alert('? Итоговая оценка успешно сохранена!');
-                    // Очищаем localStorage
-                    localStorage.removeItem('blockAnswers');
-                    localStorage.removeItem('completedBlocks');
-                    localStorage.removeItem('currentLocation');
-                    setTimeout(() => {
-                        window.location.href = '/schedule';
-                    }, 2000);
-                } else {
-                    alert('? Ошибка сохранения оценки');
-                }
-            })
-            .catch(error => {
-                console.error('Ошибка:', error);
-                alert('? Ошибка сохранения оценки');
-            });
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('✅ Итоговая оценка успешно сохранена!');
+                        // ОЧИСТКА localStorage после успешного сохранения
+                        localStorage.removeItem('blockAnswers');
+                        localStorage.removeItem('completedBlocks');
+                        localStorage.removeItem('currentLocation');
+                        setTimeout(() => {
+                            window.location.href = '/schedule';
+                        }, 2000);
+                    } else {
+                        alert('❌ Ошибка сохранения оценки');
+                    }
+                })
+                .catch(error => {
+                    console.error('Ошибка:', error);
+                    alert('❌ Ошибка сохранения оценки');
+                });
+        
         }
     </script>
 </body>

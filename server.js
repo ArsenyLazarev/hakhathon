@@ -490,6 +490,343 @@ app.get('/api/users', (req, res) => {
         }))
     });
 });
+// API для обновления чек-листа
+app.put('/api/checklists/:blockId', (req, res) => {
+    const { blockId } = req.params;
+    const { title, sections } = req.body;
+
+    try {
+        const checklists = loadChecklists();
+
+        if (!checklists[blockId]) {
+            return res.status(404).json({
+                success: false,
+                message: 'Блок не найден'
+            });
+        }
+
+        // Обновляем данные
+        if (title) checklists[blockId].title = title;
+        if (sections) checklists[blockId].sections = sections;
+
+        // Сохраняем в файл
+        fs.writeFileSync('checklists.json', JSON.stringify(checklists, null, 2));
+
+        res.json({
+            success: true,
+            message: 'Чек-лист успешно обновлен'
+        });
+    } catch (error) {
+        console.error('Ошибка обновления чек-листа:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Ошибка обновления чек-листа'
+        });
+    }
+});
+
+// API для добавления пункта в чек-лист
+// API для добавления пункта в чек-лист
+app.post('/api/checklists/:blockId/sections/:sectionIndex/items', (req, res) => {
+    const { blockId, sectionIndex } = req.params;
+    const { text } = req.body;
+
+    try {
+        const checklists = loadChecklists();
+        const block = checklists[blockId];
+
+        if (!block || !block.sections[sectionIndex]) {
+            return res.status(404).json({
+                success: false,
+                message: 'Блок или секция не найдены'
+            });
+        }
+
+        const section = block.sections[sectionIndex];
+
+        // ИСПРАВЛЕННАЯ ЛОГИКА ГЕНЕРАЦИИ ID
+        // Определяем префикс на основе блока
+        let prefix;
+        switch (blockId) {
+            case 'A': prefix = 'A'; break;
+            case 'B': prefix = 'B'; break;
+            case 'C': prefix = 'C'; break;
+            default: prefix = 'X'; // fallback
+        }
+
+        // Находим максимальный номер в текущей секции
+        let maxNumber = 0;
+        section.items.forEach(item => {
+            const match = item.id.match(new RegExp(`^${prefix}(\\d+)`));
+            if (match) {
+                const num = parseInt(match[1]);
+                if (num > maxNumber) maxNumber = num;
+            }
+        });
+
+        const newItemId = `${prefix}${maxNumber + 1}`;
+
+        section.items.push({
+            id: newItemId,
+            text: text
+        });
+
+        fs.writeFileSync('checklists.json', JSON.stringify(checklists, null, 2));
+
+        res.json({
+            success: true,
+            message: 'Пункт добавлен',
+            item: { id: newItemId, text: text }
+        });
+    } catch (error) {
+        console.error('Ошибка добавления пункта:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Ошибка добавления пункта'
+        });
+    }
+});
+// API для удаления пункта из чек-листа
+app.delete('/api/checklists/:blockId/sections/:sectionIndex/items/:itemIndex', (req, res) => {
+    const { blockId, sectionIndex, itemIndex } = req.params;
+
+    try {
+        const checklists = loadChecklists();
+        const block = checklists[blockId];
+
+        if (!block || !block.sections[sectionIndex]) {
+            return res.status(404).json({
+                success: false,
+                message: 'Блок или секция не найдены'
+            });
+        }
+
+        const section = block.sections[sectionIndex];
+
+        if (!section.items[itemIndex]) {
+            return res.status(404).json({
+                success: false,
+                message: 'Пункт не найден'
+            });
+        }
+
+        section.items.splice(itemIndex, 1);
+
+        // ИСПРАВЛЕННАЯ ЛОГИКА ОБНОВЛЕНИЯ ID
+        // Определяем префикс на основе блока
+        let prefix;
+        switch (blockId) {
+            case 'A': prefix = 'A'; break;
+            case 'B': prefix = 'B'; break;
+            case 'C': prefix = 'C'; break;
+            default: prefix = 'X';
+        }
+
+        // Обновляем ID оставшихся пунктов с правильным префиксом
+        section.items.forEach((item, index) => {
+            item.id = `${prefix}${index + 1}`;
+        });
+
+        fs.writeFileSync('checklists.json', JSON.stringify(checklists, null, 2));
+
+        res.json({
+            success: true,
+            message: 'Пункт удален'
+        });
+    } catch (error) {
+        console.error('Ошибка удаления пункта:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Ошибка удаления пункта'
+        });
+    }
+});
+/// API для получения статистики для графиков
+app.get('/api/statistics', (req, res) => {
+    try {
+        const inspections = loadInspectionResults();
+        console.log('📊 Всего проверок в системе:', inspections.length);
+
+        // Если нет проверок - возвращаем пустые данные
+        if (inspections.length === 0) {
+            return res.json({
+                success: true,
+                statistics: {
+                    topInspectors: [],
+                    blockCleanliness: [
+                        { block: 'A', cleanliness: 0, inspections: 0 },
+                        { block: 'B', cleanliness: 0, inspections: 0 },
+                        { block: 'C', cleanliness: 0, inspections: 0 }
+                    ],
+                    scoreTrend: [],
+                    totalStats: {
+                        totalInspections: 0,
+                        avgScore: 0,
+                        issuesFound: 0,
+                        activeInspectors: 0
+                    }
+                }
+            });
+        }
+
+        // 1. Топ проверяющих по количеству проверок
+        const inspectorStats = {};
+        inspections.forEach(inspection => {
+            const inspectorName = `${inspection.user.firstName} ${inspection.user.lastName}`;
+            if (!inspectorStats[inspectorName]) {
+                inspectorStats[inspectorName] = {
+                    count: 0,
+                    totalScore: 0,
+                    lastInspection: inspection.timestamp
+                };
+            }
+            inspectorStats[inspectorName].count++;
+            inspectorStats[inspectorName].totalScore += inspection.finalScore;
+        });
+
+        const topInspectors = Object.entries(inspectorStats)
+            .map(([name, stats]) => ({
+                name,
+                inspections: stats.count,
+                avgScore: Math.round((stats.totalScore / stats.count) * 10) / 10, // Округление до 1 знака
+                lastInspection: stats.lastInspection
+            }))
+            .sort((a, b) => b.inspections - a.inspections);
+
+        // 2. Статистика по блокам
+        const blockStats = {
+            'A': { totalItems: 0, passedItems: 0, inspections: 0 },
+            'B': { totalItems: 0, passedItems: 0, inspections: 0 },
+            'C': { totalItems: 0, passedItems: 0, inspections: 0 }
+        };
+
+        inspections.forEach(inspection => {
+            Object.entries(inspection.blocks || {}).forEach(([blockName, items]) => {
+                if (blockStats[blockName]) {
+                    blockStats[blockName].inspections++;
+
+                    Object.values(items).forEach(item => {
+                        // Проверяем разные форматы данных
+                        if (typeof item === 'object' && item !== null) {
+                            blockStats[blockName].totalItems++;
+                            if (item.answer === true) {
+                                blockStats[blockName].passedItems++;
+                            }
+                        } else if (typeof item === 'boolean') {
+                            // Старый формат: просто boolean
+                            blockStats[blockName].totalItems++;
+                            if (item === true) {
+                                blockStats[blockName].passedItems++;
+                            }
+                        }
+                    });
+                }
+            });
+        });
+
+        const blockCleanliness = Object.entries(blockStats).map(([blockName, stats]) => ({
+            block: blockName,
+            cleanliness: stats.totalItems > 0 ? Math.round((stats.passedItems / stats.totalItems) * 100) : 0,
+            inspections: stats.inspections
+        })).sort((a, b) => b.cleanliness - a.cleanliness);
+
+        // 3. График изменения оценки по времени
+        const scoreTrend = inspections
+            .map(inspection => ({
+                date: new Date(inspection.timestamp).toLocaleDateString('ru-RU'),
+                score: inspection.finalScore,
+                timestamp: new Date(inspection.timestamp).getTime()
+            }))
+            .sort((a, b) => a.timestamp - b.timestamp)
+            .slice(-20); // Последние 20 проверок
+
+        // 4. Подсчет проблем
+        let totalIssues = 0;
+        inspections.forEach(inspection => {
+            if (inspection.issuesSummary) {
+                totalIssues += inspection.issuesSummary.totalIssues || 0;
+            } else {
+                // Альтернативный подсчет проблем для старых данных
+                Object.values(inspection.blocks || {}).forEach(items => {
+                    Object.values(items).forEach(item => {
+                        if (item === false || (typeof item === 'object' && item.answer === false)) {
+                            totalIssues++;
+                        }
+                    });
+                });
+            }
+        });
+
+        // 5. Общая статистика
+        const totalStats = {
+            totalInspections: inspections.length,
+            avgScore: inspections.length > 0 ?
+                Math.round((inspections.reduce((sum, insp) => sum + insp.finalScore, 0) / inspections.length) * 10) / 10 : 0,
+            issuesFound: totalIssues,
+            activeInspectors: new Set(inspections.map(insp =>
+                `${insp.user.firstName} ${insp.user.lastName}`)).size
+        };
+
+        console.log('📈 Статистика:', totalStats);
+
+        res.json({
+            success: true,
+            statistics: {
+                topInspectors,
+                blockCleanliness,
+                scoreTrend,
+                totalStats
+            }
+        });
+    } catch (error) {
+        console.error('❌ Ошибка получения статистики:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Ошибка получения статистики: ' + error.message
+        });
+    }
+});
+
+// API для редактирования пункта чек-листа
+app.put('/api/checklists/:blockId/sections/:sectionIndex/items/:itemIndex', (req, res) => {
+    const { blockId, sectionIndex, itemIndex } = req.params;
+    const { text } = req.body;
+
+    try {
+        const checklists = loadChecklists();
+        const block = checklists[blockId];
+
+        if (!block || !block.sections[sectionIndex]) {
+            return res.status(404).json({
+                success: false,
+                message: 'Блок или секция не найдены'
+            });
+        }
+
+        const section = block.sections[sectionIndex];
+
+        if (!section.items[itemIndex]) {
+            return res.status(404).json({
+                success: false,
+                message: 'Пункт не найден'
+            });
+        }
+
+        section.items[itemIndex].text = text;
+        fs.writeFileSync('checklists.json', JSON.stringify(checklists, null, 2));
+
+        res.json({
+            success: true,
+            message: 'Пункт обновлен'
+        });
+    } catch (error) {
+        console.error('Ошибка обновления пункта:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Ошибка обновления пункта'
+        });
+    }
+});
 
 // Запускаем на всех интерфейсах
 app.listen(PORT, '0.0.0.0', () => {

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Мое расписание дежурств</title>
+    <title>Мое расписание проверок</title>
     <link rel="stylesheet" href="/style.css">
     <style>
         .schedule-container {
@@ -21,7 +21,7 @@
             text-align: center;
         }
 
-        .schedule-card {
+        .inspection-card {
             background: white;
             border-radius: 10px;
             padding: 20px;
@@ -30,32 +30,48 @@
             border-left: 4px solid #667eea;
         }
 
-        .today-duty {
+        .today-inspection {
             border-left-color: #28a745;
             background: #f8fff9;
             border: 2px solid #28a745;
         }
 
-        .duty-day {
+        .cancelled-inspection {
+            border-left-color: #dc3545;
+            background: #f8d7da;
+            opacity: 0.7;
+        }
+
+        .inspection-day {
             font-size: 20px;
             font-weight: bold;
             color: #333;
             margin-bottom: 5px;
         }
 
-        .duty-date {
+        .inspection-date {
             color: #666;
             margin-bottom: 10px;
         }
 
-        .duty-location {
+        .inspection-location {
             color: #007bff;
             font-weight: bold;
             font-size: 18px;
             margin-bottom: 15px;
         }
 
-        .no-duties {
+        .inspection-type {
+            background: #e7f3ff;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 14px;
+            color: #007bff;
+            display: inline-block;
+            margin-bottom: 10px;
+        }
+
+        .no-inspections {
             text-align: center;
             padding: 40px;
             color: #666;
@@ -69,19 +85,36 @@
             background: #28a745;
             color: white;
             border: none;
-            padding: 15px 40px;
+            padding: 12px 30px;
             border-radius: 8px;
-            font-size: 18px;
+            font-size: 16px;
             cursor: pointer;
             margin-top: 10px;
             font-weight: bold;
-            width: 100%;
+            margin-right: 10px;
         }
 
-            .start-button:hover {
-                background: #218838;
-                transform: translateY(-2px);
-            }
+        .cancel-button {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        .start-button:hover {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+
+        .cancel-button:hover {
+            background: #c82333;
+            transform: translateY(-2px);
+        }
 
         .week-info {
             text-align: center;
@@ -104,7 +137,7 @@
                 background: #545b62;
             }
 
-        .duty-count {
+        .inspection-count {
             background: rgba(255,255,255,0.2);
             padding: 10px;
             border-radius: 5px;
@@ -129,6 +162,78 @@
             border-radius: 10px;
             margin-bottom: 20px;
         }
+
+        .cancellation-info {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 5px;
+            padding: 10px;
+            margin-top: 10px;
+            color: #856404;
+        }
+
+        /* Модальное окно для отмены */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 15% auto;
+            padding: 30px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .modal-title {
+            font-size: 24px;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .modal-textarea {
+            width: 100%;
+            height: 120px;
+            padding: 15px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 16px;
+            resize: vertical;
+            margin-bottom: 20px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .modal-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+            .modal-btn.confirm {
+                background: #dc3545;
+                color: white;
+            }
+
+            .modal-btn.cancel {
+                background: #6c757d;
+                color: white;
+            }
     </style>
 </head>
 <body>
@@ -137,25 +242,39 @@
             <button class="back-button" onclick="goBack()">← Назад к входу</button>
 
             <div class="user-info">
-                <h1 id="userName">Мое расписание дежурств</h1>
+                <h1 id="userName">Мое расписание проверок</h1>
                 <div id="weekInfo" class="week-info"></div>
-                <div id="dutyCount" class="duty-count"></div>
+                <div id="inspectionCount" class="inspection-count"></div>
             </div>
 
-            <div id="todayDutySection" style="display: none;">
+            <div id="todayInspectionSection" style="display: none;">
                 <div class="today-section">
-                    <h2>🎯 Дежурство на сегодня</h2>
-                    <div id="todayDutyCard"></div>
+                    <h2>🎯 Проверка на сегодня</h2>
+                    <div id="todayInspectionCard"></div>
                 </div>
             </div>
 
             <div id="scheduleContent">
-                <div class="loading">Загрузка расписания...</div>
+                <div class="loading">Загрузка расписания проверок...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно для отмены проверки -->
+    <div id="cancelModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-title">❌ Отмена проверки</div>
+            <textarea id="cancelComment" class="modal-textarea" placeholder="Укажите причину отмены проверки (например: заболел, срочные дела и т.д.)"></textarea>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" onclick="closeCancelModal()">Отмена</button>
+                <button class="modal-btn confirm" onclick="confirmCancellation()">Подтвердить отмену</button>
             </div>
         </div>
     </div>
 
     <script>
+        let currentInspectionToCancel = null;
+
         document.addEventListener('DOMContentLoaded', function () {
             loadSchedule();
         });
@@ -174,7 +293,7 @@
             }
 
             document.getElementById('userName').textContent =
-                `${user.firstName} ${user.lastName} - Расписание дежурств`;
+                `${user.firstName} ${user.lastName} - Расписание проверок`;
 
             try {
                 const response = await fetch('/api/schedule', {
@@ -194,82 +313,201 @@
             } catch (error) {
                 console.error('Ошибка:', error);
                 document.getElementById('scheduleContent').innerHTML =
-                    '<div class="error">Ошибка загрузки расписания</div>';
+                    '<div class="error">Ошибка загрузки расписания проверок</div>';
             }
         }
 
         function displaySchedule(data) {
             const scheduleContent = document.getElementById('scheduleContent');
             const weekInfo = document.getElementById('weekInfo');
-            const dutyCount = document.getElementById('dutyCount');
-            const todayDutySection = document.getElementById('todayDutySection');
-            const todayDutyCard = document.getElementById('todayDutyCard');
+            const inspectionCount = document.getElementById('inspectionCount');
+            const todayInspectionSection = document.getElementById('todayInspectionSection');
+            const todayInspectionCard = document.getElementById('todayInspectionCard');
 
             const weekStart = data.currentWeekDates[0];
             const weekEnd = data.currentWeekDates[6];
             weekInfo.textContent = `Текущая неделя: ${weekStart} - ${weekEnd}`;
 
-            dutyCount.textContent = `Дежурств на этой неделе: ${data.duties.length}`;
+            inspectionCount.textContent = `Проверок на этой неделе: ${data.inspections.length}`;
 
-            if (data.hasDutyToday) {
-                todayDutySection.style.display = 'block';
-                todayDutyCard.innerHTML = createDutyCard(data.todayDuty, true);
+            // Проверка на сегодня
+            if (data.hasInspectionToday) {
+                todayInspectionSection.style.display = 'block';
+                todayInspectionCard.innerHTML = createInspectionCard(data.todayInspection, true, data.cancellations);
             } else {
-                todayDutySection.style.display = 'none';
+                todayInspectionSection.style.display = 'none';
             }
 
-            if (!data.hasDutiesThisWeek) {
+            // Проверки на неделе
+            if (!data.hasInspectionsThisWeek) {
                 scheduleContent.innerHTML = `
-                        <div class="no-duties">
-                            <h3>🚫 Дежурств на этой неделе нет</h3>
-                            <p>Вы не дежурите с ${weekStart} по ${weekEnd}</p>
+                        <div class="no-inspections">
+                            <h3>📭 Проверок на этой неделе нет</h3>
+                            <p>У вас нет запланированных проверок с ${weekStart} по ${weekEnd}</p>
                         </div>
                     `;
                 return;
             }
 
-            let html = '<h2>📅 Дежурства на этой неделе</h2>';
+            let html = '<h2>📅 Проверки на этой неделе</h2>';
 
-            data.duties.forEach(duty => {
-                if (duty.date !== data.today) {
-                    html += createDutyCard(duty, false);
+            data.inspections.forEach(inspection => {
+                // Не показываем сегодняшнюю проверку здесь, она уже показана выше
+                if (inspection.date !== data.today) {
+                    html += createInspectionCard(inspection, false, data.cancellations);
                 }
             });
 
             scheduleContent.innerHTML = html;
         }
 
-        function createDutyCard(duty, isToday) {
-            return `
-                    <div class="schedule-card ${isToday ? 'today-duty' : ''}">
-                        <div class="duty-day">
-                            ${duty.dayOfWeek}
+        function createInspectionCard(inspection, isToday, cancellations) {
+            const isCancelled = cancellations.some(cancellation =>
+                cancellation.originalDate === inspection.date
+            );
+
+            const cardClass = isToday ? 'today-inspection' : (isCancelled ? 'cancelled-inspection' : '');
+
+            let html = `
+                    <div class="inspection-card ${cardClass}">
+                        <div class="inspection-day">
+                            ${inspection.dayOfWeek}
                             ${isToday ? '<span class="today-badge">СЕГОДНЯ</span>' : ''}
+                            ${isCancelled ? '<span style="color: #dc3545; margin-left: 10px;">❌ ОТМЕНЕНА</span>' : ''}
                         </div>
-                        <div class="duty-date">
-                            ${duty.date}
+                        <div class="inspection-date">
+                            ${inspection.date}
                         </div>
-                        <div class="duty-location">
-                            📍 ${duty.location}
+                        <div class="inspection-location">
+                            📍 ${inspection.location}
                         </div>
-                        ${isToday ? `
-                            <button class="start-button" onclick="startDuty('${duty.location}')">
-                                ✅ Начать дежурство
-                            </button>
-                        ` : ''}
-                    </div>
+                        <div class="inspection-type">
+                            ${inspection.type || 'проверка'}
+                        </div>
                 `;
+
+            if (isCancelled) {
+                const cancellation = cancellations.find(c => c.originalDate === inspection.date);
+                html += `
+                        <div class="cancellation-info">
+                            <strong>Причина отмены:</strong> ${cancellation.comment}<br>
+                            <strong>Замена:</strong> ${cancellation.newInspector.firstName} ${cancellation.newInspector.lastName}
+                        </div>
+                    `;
+            } else {
+                if (isToday) {
+                    html += `
+                            <div>
+                                <button class="start-button" onclick="startInspection('${inspection.location}')">
+                                    ✅ Начать проверку
+                                </button>
+                                <button class="cancel-button" onclick="openCancelModal('${inspection.date}', '${inspection.location}')">
+                                    ❌ Отменить проверку
+                                </button>
+                            </div>
+                        `;
+                } else {
+                    html += `
+                            <div>
+                                <button class="cancel-button" onclick="openCancelModal('${inspection.date}', '${inspection.location}')">
+                                    ❌ Отменить проверку
+                                </button>
+                            </div>
+                        `;
+                }
+            }
+
+            html += `</div>`;
+            return html;
         }
 
-        function startDuty(location) {
+        function startInspection(location) {
             const now = new Date();
             const time = now.toLocaleTimeString('ru-RU');
             const date = now.toLocaleDateString('ru-RU');
 
-            // Сохраняем информацию о местоположении
             localStorage.setItem('currentLocation', location);
 
-            alert(`✅ Дежурство начато!\n\nДата: ${date}\nВремя начала: ${time}\nМесто: ${location}\n\nПереход к проверке цеха...`);
+            alert(`✅ Проверка начата!\n\nДата: ${date}\nВремя начала: ${time}\nМесто: ${location}\n\nПереход к чек-листу...`);
+
+            setTimeout(() => {
+                window.location.href = '/checklist';
+            }, 1500);
+        }
+
+        function openCancelModal(date, location) {
+            currentInspectionToCancel = { date, location };
+            document.getElementById('cancelComment').value = '';
+            document.getElementById('cancelModal').style.display = 'block';
+        }
+
+        function closeCancelModal() {
+            document.getElementById('cancelModal').style.display = 'none';
+            currentInspectionToCancel = null;
+        }
+
+        function confirmCancellation() {
+            const comment = document.getElementById('cancelComment').value.trim();
+            const user = JSON.parse(localStorage.getItem('user'));
+
+            if (!comment) {
+                alert('Пожалуйста, укажите причину отмены проверки');
+                return;
+            }
+
+            if (!currentInspectionToCancel) {
+                alert('Ошибка: не выбрана проверка для отмены');
+                return;
+            }
+
+            fetch('/api/cancel-inspection', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    user: user,
+                    inspectionDate: currentInspectionToCancel.date,
+                    comment: comment
+                })
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('✅ Проверка успешно отменена!\n\n' +
+                            `Новый проверяющий: ${data.cancellation.newInspector.firstName} ${data.cancellation.newInspector.lastName}`);
+                        closeCancelModal();
+                        // Перезагружаем расписание
+                        loadSchedule();
+                    } else {
+                        alert('❌ Ошибка отмены проверки: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Ошибка:', error);
+                    alert('❌ Ошибка отмены проверки');
+                });
+        }
+
+        // Закрытие модального окна при клике вне его
+        window.onclick = function (event) {
+            const modal = document.getElementById('cancelModal');
+            if (event.target == modal) {
+                closeCancelModal();
+            }
+        }
+        function startInspection(location) {
+            const now = new Date();
+            const time = now.toLocaleTimeString('ru-RU');
+            const date = now.toLocaleDateString('ru-RU');
+
+            // ОЧИСТКА старых данных перед началом новой проверки
+            localStorage.removeItem('blockAnswers');
+            localStorage.removeItem('completedBlocks');
+
+            localStorage.setItem('currentLocation', location);
+
+            alert(`✅ Проверка начата!\n\nДата: ${date}\nВремя начала: ${time}\nМесто: ${location}\n\nПереход к чек-листу...`);
 
             setTimeout(() => {
                 window.location.href = '/checklist';

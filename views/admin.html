@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Админ-панель</title>
     <link rel="stylesheet" href="/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         .admin-container {
             max-width: 800px;
@@ -318,27 +319,63 @@
             </div>
 
             <!-- Секция графиков -->
+            <!-- Секция графиков -->
             <div id="chartsSection" class="content-section">
                 <div class="section-header">
                     <div class="section-title">📊 Аналитика проверок</div>
-                    <button class="close-btn" onclick="hideSections()">✕ Закрыть</button>
+                    <div>
+                        <button onclick="refreshCharts()" style="background: #28a745; color: white; border: none; padding: 8px 15px; border-radius: 5px; margin-right: 10px; cursor: pointer;">
+                            🔄 Обновить
+                        </button>
+                        <button class="close-btn" onclick="hideSections()">✕ Закрыть</button>
+                    </div>
                 </div>
-                <div class="charts-container">
-                    <div class="chart-placeholder">
-                        <h3>📈 График оценок по времени</h3>
-                        <p>Здесь будет отображаться динамика оценок за последние 30 дней</p>
+
+                <!-- Общая статистика -->
+                <div class="stats-overview" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 30px;">
+                    <div class="stat-card" style="background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 20px; border-radius: 10px; text-align: center;">
+                        <div style="font-size: 24px; font-weight: bold;" id="totalInspections">0</div>
+                        <div>Всего проверок</div>
                     </div>
-                    <div class="chart-placeholder">
-                        <h3>🥇 Рейтинг проверяющих</h3>
-                        <p>Топ проверяющих по среднему баллу и количеству проверок</p>
+                    <div class="stat-card" style="background: linear-gradient(135deg, #28a745, #20c997); color: white; padding: 20px; border-radius: 10px; text-align: center;">
+                        <div style="font-size: 24px; font-weight: bold;" id="avgScore">0</div>
+                        <div>Средняя оценка</div>
                     </div>
-                    <div class="chart-placeholder">
-                        <h3>📊 Распределение оценок</h3>
-                        <p>Круговая диаграмма с распределением итоговых оценок</p>
+                    <div class="stat-card" style="background: linear-gradient(135deg, #ffc107, #fd7e14); color: white; padding: 20px; border-radius: 10px; text-align: center;">
+                        <div style="font-size: 24px; font-weight: bold;" id="issuesFound">0</div>
+                        <div>Найдено проблем</div>
                     </div>
-                    <div class="chart-placeholder">
-                        <h3>🔍 Анализ блоков</h3>
-                        <p>Сравнительная статистика по разным блокам проверки</p>
+                    <div class="stat-card" style="background: linear-gradient(135deg, #dc3545, #c82333); color: white; padding: 20px; border-radius: 10px; text-align: center;">
+                        <div style="font-size: 24px; font-weight: bold;" id="activeInspectors">0</div>
+                        <div>Активных проверяющих</div>
+                    </div>
+                </div>
+
+                <div class="charts-container" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 20px;">
+                    <!-- График 1: Топ проверяющих -->
+                    <div class="chart-card" style="background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+                        <h3 style="margin-top: 0; color: #333;">🥇 Топ проверяющих</h3>
+                        <canvas id="inspectorsChart" height="250"></canvas>
+                    </div>
+
+                    <!-- График 2: Самые чистые блоки -->
+                    <div class="chart-card" style="background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+                        <h3 style="margin-top: 0; color: #333;">🏆 Самые чистые блоки</h3>
+                        <canvas id="blocksChart" height="250"></canvas>
+                    </div>
+
+                    <!-- График 3: Изменение оценки -->
+                    <div class="chart-card" style="background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); grid-column: 1 / -1;">
+                        <h3 style="margin-top: 0; color: #333;">📈 Динамика оценок</h3>
+                        <canvas id="trendChart" height="150"></canvas>
+                    </div>
+
+                    <!-- Таблица последних проверок -->
+                    <div class="chart-card" style="background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); grid-column: 1 / -1;">
+                        <h3 style="margin-top: 0; color: #333;">🕒 Последние проверки</h3>
+                        <div id="recentInspections" style="max-height: 300px; overflow-y: auto;">
+                            <div class="loading">Загрузка...</div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -577,6 +614,672 @@
             if (score >= 3.5) return 'score-good';
             if (score >= 2.5) return 'score-satisfactory';
             return 'score-poor';
+        }
+        // Загрузка блока чек-листа для редактирования
+        function loadChecklistBlock(block) {
+            // Активная кнопка блока
+            const buttons = document.querySelectorAll('.block-btn');
+            buttons.forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.textContent.includes(block)) {
+                    btn.classList.add('active');
+                }
+            });
+
+            // Загружаем чек-лист блока
+            fetch('/api/checklists')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.checklists[block]) {
+                        displayChecklistEditor(block, data.checklists[block]);
+                    } else {
+                        document.getElementById('checklistContent').innerHTML =
+                            '<div class="error">Чек-лист для блока ' + block + ' не найден</div>';
+                    }
+                })
+                .catch(error => {
+                    console.error('Ошибка:', error);
+                    document.getElementById('checklistContent').innerHTML =
+                        '<div class="error">Ошибка загрузки чек-листа</div>';
+                });
+        }
+
+        // Отображение редактора чек-листа
+        function displayChecklistEditor(block, checklist) {
+            let html = `
+        <h3>Редактирование блока ${block}: ${checklist.title}</h3>
+        <div style="margin-bottom: 20px; padding: 15px; background: #e7f3ff; border-radius: 8px;">
+            <strong>📊 Информация о блоке:</strong> ${checklist.sections ? checklist.sections.length + ' секций' : 'Нет секций'}
+        </div>
+        
+        <div class="block-actions" style="margin-bottom: 20px;">
+            <button onclick="editBlockTitle('${block}')" style="background: #007bff; color: white; border: none; padding: 10px 15px; border-radius: 5px; margin-right: 10px; cursor: pointer;">
+                ✏️ Изменить название блока
+            </button>
+        </div>
+        
+        <div class="checklist-items">
+    `;
+
+            if (checklist.sections && checklist.sections.length > 0) {
+                checklist.sections.forEach((section, sectionIndex) => {
+                    html += `
+                <div style="background: #f8f9fa; padding: 20px; margin-bottom: 20px; border-radius: 8px; border-left: 4px solid #28a745;">
+                    <div style="display: flex; justify-content: between; align-items: center; margin-bottom: 15px;">
+                        <h4 style="margin: 0; color: #333; flex: 1;">${section.title}</h4>
+                        <button onclick="editSectionTitle('${block}', ${sectionIndex})" style="background: #17a2b8; color: white; border: none; padding: 5px 10px; border-radius: 3px; margin-left: 10px; cursor: pointer;">
+                            ✏️
+                        </button>
+                    </div>
+                    <div style="color: #666; margin-bottom: 15px;">
+                        📷 Изображение: ${section.image || 'Не указано'}
+                    </div>
+            `;
+
+                    if (section.items && section.items.length > 0) {
+                        section.items.forEach((item, itemIndex) => {
+                            html += `
+                        <div class="checklist-item-editor" style="background: white; padding: 15px; margin-bottom: 10px; border-radius: 5px; border: 1px solid #dee2e6;">
+                            <div style="display: flex; justify-content: between; align-items: start; margin-bottom: 10px;">
+                                <div style="flex: 1;">
+                                    <strong style="color: #667eea;">${item.id}:</strong> 
+                                    <span id="itemText_${block}_${sectionIndex}_${itemIndex}">${item.text}</span>
+                                </div>
+                                <div>
+                                    <button onclick="editChecklistItem('${block}', ${sectionIndex}, ${itemIndex})" 
+                                            style="background: #007bff; color: white; border: none; padding: 5px 10px; border-radius: 3px; margin-right: 5px; cursor: pointer;">
+                                        ✏️ Редактировать
+                                    </button>
+                                    <button onclick="deleteChecklistItem('${block}', ${sectionIndex}, ${itemIndex})" 
+                                            style="background: #dc3545; color: white; border: none; padding: 5px 10px; border-radius: 3px; cursor: pointer;">
+                                        🗑️ Удалить
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                        });
+                    } else {
+                        html += `<div style="color: #999; padding: 10px; text-align: center; background: white; border-radius: 5px;">Нет пунктов в этой секции</div>`;
+                    }
+
+                    html += `
+                    <div style="margin-top: 15px;">
+                        <button onclick="addChecklistItem('${block}', ${sectionIndex})" 
+                                style="background: #28a745; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer;">
+                            ➕ Добавить пункт в эту секцию
+                        </button>
+                    </div>
+                </div>
+            `;
+                });
+            } else {
+                html += `<div style="color: #999; padding: 20px; text-align: center; background: white; border-radius: 8px;">Нет секций в этом блоке</div>`;
+            }
+
+            html += `
+        </div>
+        <div style="margin-top: 20px; display: flex; gap: 10px;">
+            <button onclick="addChecklistSection('${block}')" 
+                    style="background: #17a2b8; color: white; border: none; padding: 10px 20px; border-radius: 5px; font-size: 16px; cursor: pointer;">
+                📁 Добавить новую секцию
+            </button>
+        </div>
+    `;
+
+            document.getElementById('checklistContent').innerHTML = html;
+        }
+
+        // Функция редактирования пункта
+        function editChecklistItem(block, sectionIndex, itemIndex) {
+            const currentText = document.getElementById(`itemText_${block}_${sectionIndex}_${itemIndex}`).textContent;
+            const newText = prompt('Введите новый текст пункта:', currentText);
+
+            if (newText && newText !== currentText) {
+                fetch(`/api/checklists/${block}/sections/${sectionIndex}/items/${itemIndex}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ text: newText })
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            alert('✅ Пункт успешно обновлен!');
+                            loadChecklistBlock(block); // Перезагружаем блок
+                        } else {
+                            alert('❌ Ошибка: ' + data.message);
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Ошибка:', error);
+                        alert('❌ Ошибка обновления пункта');
+                    });
+            }
+        }
+
+        // Функция удаления пункта
+        function deleteChecklistItem(block, sectionIndex, itemIndex) {
+            if (confirm('Вы уверены, что хотите удалить этот пункт?')) {
+                fetch(`/api/checklists/${block}/sections/${sectionIndex}/items/${itemIndex}`, {
+                    method: 'DELETE'
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            alert('✅ Пункт успешно удален!');
+                            loadChecklistBlock(block); // Перезагружаем блок
+                        } else {
+                            alert('❌ Ошибка: ' + data.message);
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Ошибка:', error);
+                        alert('❌ Ошибка удаления пункта');
+                    });
+            }
+        }
+
+        // Функция добавления пункта
+        function addChecklistItem(block, sectionIndex) {
+            const text = prompt('Введите текст нового пункта:');
+
+            if (text) {
+                fetch(`/api/checklists/${block}/sections/${sectionIndex}/items`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ text: text })
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            alert('✅ Пункт успешно добавлен!');
+                            loadChecklistBlock(block); // Перезагружаем блок
+                        } else {
+                            alert('❌ Ошибка: ' + data.message);
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Ошибка:', error);
+                        alert('❌ Ошибка добавления пункта');
+                    });
+            }
+        }
+
+        // Функция добавления секции
+        function addChecklistSection(block) {
+            const title = prompt('Введите название новой секции:');
+
+            if (title) {
+                // Загружаем текущие чек-листы
+                fetch('/api/checklists')
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success && data.checklists[block]) {
+                            const checklists = data.checklists;
+                            const newSection = {
+                                title: title,
+                                image: "/images/example_new.jpg",
+                                items: []
+                            };
+
+                            checklists[block].sections.push(newSection);
+
+                            // Сохраняем обновленный чек-лист
+                            return fetch(`/api/checklists/${block}`, {
+                                method: 'PUT',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                },
+                                body: JSON.stringify({
+                                    title: checklists[block].title,
+                                    sections: checklists[block].sections
+                                })
+                            });
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            alert('✅ Секция успешно добавлена!');
+                            loadChecklistBlock(block);
+                        } else {
+                            alert('❌ Ошибка: ' + data.message);
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Ошибка:', error);
+                        alert('❌ Ошибка добавления секции');
+                    });
+            }
+        }
+
+        // Функция редактирования названия блока
+        function editBlockTitle(block) {
+            fetch('/api/checklists')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.checklists[block]) {
+                        const currentTitle = data.checklists[block].title;
+                        const newTitle = prompt('Введите новое название блока:', currentTitle);
+
+                        if (newTitle && newTitle !== currentTitle) {
+                            fetch(`/api/checklists/${block}`, {
+                                method: 'PUT',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                },
+                                body: JSON.stringify({ title: newTitle })
+                            })
+                                .then(response => response.json())
+                                .then(data => {
+                                    if (data.success) {
+                                        alert('✅ Название блока успешно обновлено!');
+                                        loadChecklistBlock(block);
+                                    } else {
+                                        alert('❌ Ошибка: ' + data.message);
+                                    }
+                                })
+                                .catch(error => {
+                                    console.error('Ошибка:', error);
+                                    alert('❌ Ошибка обновления названия');
+                                });
+                        }
+                    }
+                });
+        }
+
+        // Функция редактирования названия секции
+        function editSectionTitle(block, sectionIndex) {
+            fetch('/api/checklists')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.checklists[block]) {
+                        const currentTitle = data.checklists[block].sections[sectionIndex].title;
+                        const newTitle = prompt('Введите новое название секции:', currentTitle);
+
+                        if (newTitle && newTitle !== currentTitle) {
+                            const updatedSections = [...data.checklists[block].sections];
+                            updatedSections[sectionIndex].title = newTitle;
+
+                            fetch(`/api/checklists/${block}`, {
+                                method: 'PUT',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                },
+                                body: JSON.stringify({
+                                    title: data.checklists[block].title,
+                                    sections: updatedSections
+                                })
+                            })
+                                .then(response => response.json())
+                                .then(data => {
+                                    if (data.success) {
+                                        alert('✅ Название секции успешно обновлено!');
+                                        loadChecklistBlock(block);
+                                    } else {
+                                        alert('❌ Ошибка: ' + data.message);
+                                    }
+                                })
+                                .catch(error => {
+                                    console.error('Ошибка:', error);
+                                    alert('❌ Ошибка обновления названия');
+                                });
+                        }
+                    }
+                });
+        }
+        let charts = {
+            inspectors: null,
+            blocks: null,
+            trend: null
+        };
+
+        // Функция загрузки и отображения графиков
+        // Функция загрузки и отображения графиков
+        async function loadCharts() {
+            try {
+                console.log('🔄 Загрузка статистики...');
+                const response = await fetch('/api/statistics');
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                console.log('📊 Получены данные:', data);
+
+                if (data.success) {
+                    const stats = data.statistics;
+                    console.log('📈 Статистика:', stats);
+
+                    // Обновляем общую статистику
+                    updateStatsOverview(stats.totalStats);
+
+                    // Строим графики
+                    createInspectorsChart(stats.topInspectors);
+                    createBlocksChart(stats.blockCleanliness);
+                    createTrendChart(stats.scoreTrend);
+                    updateRecentInspections(stats.scoreTrend);
+                } else {
+                    console.error('❌ Ошибка в ответе API:', data.message);
+                    showChartsError('Ошибка загрузки данных: ' + data.message);
+                }
+            } catch (error) {
+                console.error('❌ Ошибка загрузки графиков:', error);
+                showChartsError('Ошибка подключения: ' + error.message);
+            }
+        }
+
+        // Функция показа ошибки
+        function showChartsError(message) {
+            const chartsSection = document.getElementById('chartsSection');
+            chartsSection.innerHTML += `
+        <div class="error" style="background: #f8d7da; color: #721c24; padding: 15px; border-radius: 5px; margin: 10px 0;">
+            <strong>❌ Ошибка:</strong> ${message}
+            <br><small>Проверьте консоль браузера (F12) для подробностей</small>
+        </div>
+    `;
+        }
+
+        // Обновление общей статистики
+        function updateStatsOverview(totalStats) {
+            document.getElementById('totalInspections').textContent = totalStats.totalInspections;
+            document.getElementById('avgScore').textContent = totalStats.avgScore.toFixed(1);
+            document.getElementById('issuesFound').textContent = totalStats.issuesFound;
+            document.getElementById('activeInspectors').textContent = totalStats.activeInspectors;
+        }
+
+        // График топ проверяющих
+        function createInspectorsChart(topInspectors) {
+            const ctx = document.getElementById('inspectorsChart').getContext('2d');
+
+            // Уничтожаем старый график если есть
+            if (charts.inspectors) {
+                charts.inspectors.destroy();
+            }
+
+            const labels = topInspectors.map(insp => {
+                const name = insp.name.split(' ');
+                return name[0] + ' ' + name[1].charAt(0) + '.'; // Иван И. вместо Иван Иванов
+            });
+
+            const data = topInspectors.map(insp => insp.inspections);
+            const avgScores = topInspectors.map(insp => insp.avgScore);
+
+            charts.inspectors = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Количество проверок',
+                            data: data,
+                            backgroundColor: 'rgba(54, 162, 235, 0.8)',
+                            borderColor: 'rgba(54, 162, 235, 1)',
+                            borderWidth: 1,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Средняя оценка',
+                            data: avgScores,
+                            backgroundColor: 'rgba(255, 99, 132, 0.8)',
+                            borderColor: 'rgba(255, 99, 132, 1)',
+                            borderWidth: 1,
+                            type: 'line',
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Количество проверок'
+                            }
+                        },
+                        y1: {
+                            beginAtZero: true,
+                            position: 'right',
+                            title: {
+                                display: true,
+                                text: 'Средняя оценка'
+                            },
+                            max: 5,
+                            grid: {
+                                drawOnChartArea: false
+                            }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                afterBody: function (context) {
+                                    const index = context[0].dataIndex;
+                                    const inspector = topInspectors[index];
+                                    return [
+                                        `Средняя оценка: ${inspector.avgScore.toFixed(1)}`,
+                                        `Последняя проверка: ${new Date(inspector.lastInspection).toLocaleDateString('ru-RU')}`
+                                    ];
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // График самых чистых блоков
+        function createBlocksChart(blockCleanliness) {
+            const ctx = document.getElementById('blocksChart').getContext('2d');
+
+            if (charts.blocks) {
+                charts.blocks.destroy();
+            }
+
+            const labels = blockCleanliness.map(block => block.block);
+            const data = blockCleanliness.map(block => block.cleanliness);
+
+            // Цвета в зависимости от чистоты
+            const backgrounds = data.map(cleanliness => {
+                if (cleanliness >= 90) return 'rgba(40, 167, 69, 0.8)'; // Зеленый
+                if (cleanliness >= 70) return 'rgba(255, 193, 7, 0.8)'; // Желтый
+                return 'rgba(220, 53, 69, 0.8)'; // Красный
+            });
+
+            charts.blocks = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Чистота блока (%)',
+                        data: data,
+                        backgroundColor: backgrounds,
+                        borderColor: backgrounds.map(color => color.replace('0.8', '1')),
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: 'Процент соответствия (%)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                afterBody: function (context) {
+                                    const index = context[0].dataIndex;
+                                    const block = blockCleanliness[index];
+                                    return `Проверок: ${block.inspections}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // График изменения оценки
+        function createTrendChart(scoreTrend) {
+            const ctx = document.getElementById('trendChart').getContext('2d');
+
+            if (charts.trend) {
+                charts.trend.destroy();
+            }
+
+            charts.trend = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: scoreTrend.map(point => point.date),
+                    datasets: [{
+                        label: 'Оценка проверки',
+                        data: scoreTrend.map(point => point.score),
+                        backgroundColor: 'rgba(108, 117, 125, 0.2)',
+                        borderColor: 'rgba(108, 117, 125, 1)',
+                        borderWidth: 2,
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 5,
+                            title: {
+                                display: true,
+                                text: 'Оценка'
+                            }
+                        }
+                    },
+                    plugins: {
+                        annotation: {
+                            annotations: {
+                                line1: {
+                                    type: 'line',
+                                    yMin: 3,
+                                    yMax: 3,
+                                    borderColor: 'rgb(255, 99, 132)',
+                                    borderWidth: 2,
+                                    borderDash: [5, 5],
+                                    label: {
+                                        display: true,
+                                        content: 'Минимальный порог',
+                                        position: 'end'
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Таблица последних проверок
+        function updateRecentInspections(scoreTrend) {
+            const container = document.getElementById('recentInspections');
+
+            if (scoreTrend.length === 0) {
+                container.innerHTML = '<div style="text-align: center; color: #666; padding: 20px;">Нет данных о проверках</div>';
+                return;
+            }
+
+            const recent = scoreTrend.slice(-10).reverse(); // Последние 10 проверок
+
+            let html = `
+        <table style="width: 100%; border-collapse: collapse;">
+            <thead>
+                <tr style="background: #f8f9fa;">
+                    <th style="padding: 10px; text-align: left; border-bottom: 2px solid #dee2e6;">Дата</th>
+                    <th style="padding: 10px; text-align: center; border-bottom: 2px solid #dee2e6;">Оценка</th>
+                    <th style="padding: 10px; text-align: right; border-bottom: 2px solid #dee2e6;">Статус</th>
+                </tr>
+            </thead>
+            <tbody>
+    `;
+
+            recent.forEach(inspection => {
+                let statusColor = '#dc3545'; // Красный
+                let statusText = 'Низкая';
+
+                if (inspection.score >= 4) {
+                    statusColor = '#28a745'; // Зеленый
+                    statusText = 'Высокая';
+                } else if (inspection.score >= 3) {
+                    statusColor = '#ffc107'; // Желтый
+                    statusText = 'Средняя';
+                }
+
+                html += `
+            <tr style="border-bottom: 1px solid #dee2e6;">
+                <td style="padding: 10px;">${inspection.date}</td>
+                <td style="padding: 10px; text-align: center; font-weight: bold;">${inspection.score}/5</td>
+                <td style="padding: 10px; text-align: right; color: ${statusColor}; font-weight: bold;">${statusText}</td>
+            </tr>
+        `;
+            });
+
+            html += `</tbody></table>`;
+            container.innerHTML = html;
+        }
+
+        // Функция обновления графиков
+        function refreshCharts() {
+            loadCharts();
+        }
+
+        // Автоматическое обновление графиков каждые 30 секунд
+        let chartsInterval;
+        function startChartsAutoRefresh() {
+            chartsInterval = setInterval(refreshCharts, 30000); // 30 секунд
+        }
+
+        function stopChartsAutoRefresh() {
+            if (chartsInterval) {
+                clearInterval(chartsInterval);
+            }
+        }
+
+        // Обновляем функцию showSection для графиков
+        function showSection(sectionName) {
+            // Скрываем все секции
+            hideSections();
+
+            // Останавливаем автообновление если было
+            stopChartsAutoRefresh();
+
+            // Показываем выбранную секцию
+            currentSection = sectionName;
+            const section = document.getElementById(sectionName + 'Section');
+            section.classList.add('active');
+
+            // Загружаем данные для секции
+            switch (sectionName) {
+                case 'inspections':
+                    loadInspections();
+                    break;
+                case 'checklist':
+                    loadChecklistBlock('A');
+                    break;
+                case 'charts':
+                    loadCharts();
+                    startChartsAutoRefresh(); // Запускаем автообновление для графиков
+                    break;
+            }
         }
     </script>
 </body>
