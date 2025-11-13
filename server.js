@@ -102,9 +102,16 @@ app.get('/', (req, res) => {
     });
 });
 
-// Страница расписания
+// Страница расписания (для checker)
 app.get('/schedule', (req, res) => {
     res.sendFile(path.join(__dirname, 'views', 'schedule.html'), {
+        headers: { 'Content-Type': 'text/html; charset=utf-8' }
+    });
+});
+
+// Страница админ-панели
+app.get('/admin', (req, res) => {
+    res.sendFile(path.join(__dirname, 'views', 'admin.html'), {
         headers: { 'Content-Type': 'text/html; charset=utf-8' }
     });
 });
@@ -147,7 +154,8 @@ app.post('/auth', (req, res) => {
             message: 'Успешный вход!',
             user: {
                 firstName: user.firstName,
-                lastName: user.lastName
+                lastName: user.lastName,
+                role: user.role || 'checker' // По умолчанию checker
             }
         });
     } else {
@@ -208,6 +216,16 @@ app.get('/api/checklists', (req, res) => {
     });
 });
 
+// API для получения всех результатов проверок (для админа)
+app.get('/api/inspections', (req, res) => {
+    const results = loadInspectionResults();
+
+    res.json({
+        success: true,
+        inspections: results
+    });
+});
+
 // API для сохранения результатов проверки
 app.post('/api/inspection', (req, res) => {
     const { user, location, blocks, finalScore, finalComment } = req.body;
@@ -251,8 +269,51 @@ app.listen(PORT, '0.0.0.0', () => {
     console.log(`📱 Доступ с телефона: http://${localIP}:${PORT}`);
     console.log('='.repeat(50));
     console.log('📋 Тестовые данные:');
-    console.log('   Иван Иванов / password123 → Дежурство сегодня!');
-    console.log('   Петр Петров / test123 → Дежурство в четверг');
-    console.log('   Мария Сидорова / qwerty → Не дежурит на неделе');
+    console.log('   Иван Иванов / password123 → Checker → Расписание');
+    console.log('   Сергей Сергеев / 123456 → Admin → Админ-панель');
     console.log('='.repeat(50));
+});
+app.get('/api/users', (req, res) => {
+    const users = loadUsers();
+    res.json({
+        success: true,
+        users: users.map(user => ({
+            firstName: user.firstName,
+            lastName: user.lastName,
+            role: user.role || 'checker'
+        }))
+    });
+});
+// API для получения всех результатов проверок (для админ-панели)
+app.get('/api/inspections', (req, res) => {
+    const results = loadInspectionResults();
+
+    res.json({
+        success: true,
+        inspections: results
+    });
+});
+
+// API для получения чек-листов (для редактора)
+app.get('/api/checklists', (req, res) => {
+    const checklists = loadChecklists();
+
+    res.json({
+        success: true,
+        checklists: checklists
+    });
+});
+
+// API для обновления чек-листа (заглушка)
+app.post('/api/checklist/:block', (req, res) => {
+    const block = req.params.block;
+    const updatedChecklist = req.body;
+
+    // Здесь будет логика сохранения измененного чек-листа
+    console.log(`Обновление чек-листа для блока ${block}:`, updatedChecklist);
+
+    res.json({
+        success: true,
+        message: `Чек-лист для блока ${block} обновлен`
+    });
 });

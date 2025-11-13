@@ -24,11 +24,16 @@ document.getElementById('authForm').addEventListener('submit', async function (e
             message.textContent = result.message;
             message.className = 'success';
 
-            // Сохраняем данные пользователя
+            // Сохраняем данные пользователя с ролью
             localStorage.setItem('user', JSON.stringify(result.user));
 
             setTimeout(() => {
-                window.location.href = '/schedule';
+                // Редирект в зависимости от роли
+                if (result.user.role === 'admin') {
+                    window.location.href = '/admin';
+                } else {
+                    window.location.href = '/schedule';
+                }
             }, 1000);
         } else {
             message.textContent = result.message;

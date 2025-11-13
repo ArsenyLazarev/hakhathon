@@ -2,21 +2,25 @@
   {
     "firstName": "Иван",
     "lastName": "Иванов",
-    "password": "password123"
+    "password": "password123",
+    "role": "checker"
   },
   {
     "firstName": "Петр",
-    "lastName": "Петров",
-    "password": "test123"
+    "lastName": "Петров", 
+    "password": "test123",
+    "role": "checker"
   },
   {
     "firstName": "Мария",
     "lastName": "Сидорова",
-    "password": "qwerty"
+    "password": "qwerty", 
+    "role": "checker"
   },
   {
     "firstName": "Сергей",
     "lastName": "Сергеев",
-    "password": "123456"
+    "password": "123456",
+    "role": "admin"
   }
 ]
