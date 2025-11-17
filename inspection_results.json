@@ -1,93 +1,5 @@
 [
   {
-    "id": 1762958370031,
-    "timestamp": "2025-11-12T14:39:30.031Z",
-    "user": {
-      "firstName": "Иван",
-      "lastName": "Иванов"
-    },
-    "block": "A",
-    "answers": {
-      "A1": true,
-      "A2": true,
-      "A3": true,
-      "A4": true,
-      "A5": true,
-      "A6": true
-    },
-    "score": 100,
-    "recommendation": "✅ Отличное состояние! Участок соответствует всем требованиям. Рекомендуется оценка \"5\""
-  },
-  {
-    "id": 1762959279009,
-    "timestamp": "2025-11-12T14:54:39.009Z",
-    "user": {
-      "firstName": "Иван",
-      "lastName": "Иванов"
-    },
-    "location": "Производственный цех",
-    "blocks": {
-      "A": {
-        "A1": false
-      },
-      "C": {
-        "C1": true
-      }
-    },
-    "finalScore": 5,
-    "finalComment": ""
-  },
-  {
-    "id": 1762960762586,
-    "timestamp": "2025-11-12T15:19:22.586Z",
-    "user": {
-      "firstName": "Иван",
-      "lastName": "Иванов"
-    },
-    "location": "Производственный цех",
-    "blocks": {
-      "A": {
-        "A1": true,
-        "A2": true,
-        "A3": false,
-        "A4": true,
-        "A5": false,
-        "A6": true
-      }
-    },
-    "finalScore": 1,
-    "finalComment": "ужасно просто фу\n"
-  },
-  {
-    "id": 1762962076302,
-    "timestamp": "2025-11-12T15:41:16.303Z",
-    "user": {
-      "firstName": "Иван",
-      "lastName": "Иванов"
-    },
-    "location": "Производственный цех",
-    "blocks": {
-      "A": {
-        "A2": false,
-        "A1": false
-      }
-    },
-    "finalScore": 2,
-    "finalComment": "rtjt4jhw4eh"
-  },
-  {
-    "id": 1762962829331,
-    "timestamp": "2025-11-12T15:53:49.331Z",
-    "user": {
-      "firstName": "Иван",
-      "lastName": "Иванов"
-    },
-    "location": "Производственный цех",
-    "blocks": {},
-    "finalScore": 2,
-    "finalComment": ""
-  },
-  {
     "id": 1763033963868,
     "timestamp": "2025-11-13T11:39:23.868Z",
     "user": {
@@ -99,17 +11,40 @@
     "blocks": {
       "A": {
         "A1": {
-          "answer": false,
-          "timestamp": "2025-11-13T11:30:25.583Z",
-          "issue": {
-            "photo": null,
-            "comment": "",
-            "isCritical": false
-          }
+          "answer": true,
+          "timestamp": "2025-11-13T11:30:25.583Z"
         },
         "A2": {
           "answer": false,
           "timestamp": "2025-11-13T11:30:45.342Z",
+          "issue": {
+            "comment": "Найдена проблема",
+            "isCritical": false
+          }
+        }
+      }
+    },
+    "finalScore": 4,
+    "finalComment": "Хорошее состояние"
+  },
+  {
+    "id": 1763045217220,
+    "timestamp": "2025-11-13T14:46:57.220Z",
+    "user": {
+      "firstName": "Иван",
+      "lastName": "Иванов",
+      "role": "checker"
+    },
+    "location": "Производственный цех",
+    "blocks": {
+      "A": {
+        "A1": {
+          "answer": true,
+          "timestamp": "2025-11-13T14:46:13.108Z"
+        },
+        "A2": {
+          "answer": false,
+          "timestamp": "2025-11-13T14:46:14.324Z",
           "issue": {
             "photo": null,
             "comment": "",
@@ -117,51 +52,61 @@
           }
         },
         "A3": {
-          "answer": true,
-          "timestamp": "2025-11-13T11:30:47.445Z"
-        },
-        "A4": {
-          "answer": true,
-          "timestamp": "2025-11-13T11:30:48.374Z"
-        },
-        "A5": {
-          "answer": true,
-          "timestamp": "2025-11-13T11:30:49.365Z"
-        },
-        "A6": {
-          "answer": true,
-          "timestamp": "2025-11-13T11:30:50.189Z"
-        }
-      },
-      "B": {
-        "B1-6": {
-          "answer": true,
-          "timestamp": "2025-11-13T11:30:57.981Z"
-        },
-        "B1-5": {
-          "answer": true,
-          "timestamp": "2025-11-13T11:30:59.366Z"
-        },
-        "B1-4": {
-          "answer": true,
-          "timestamp": "2025-11-13T11:31:00.486Z"
-        },
-        "B1-1": {
-          "answer": true,
-          "timestamp": "2025-11-13T11:31:05.702Z"
-        },
-        "B1-3": {
           "answer": false,
-          "timestamp": "2025-11-13T11:31:06.854Z",
+          "timestamp": "2025-11-13T14:46:15.620Z",
           "issue": {
             "photo": null,
             "comment": "",
             "isCritical": false
           }
         },
-        "B1-2": {
+        "A4": {
+          "answer": true,
+          "timestamp": "2025-11-13T14:46:17.005Z"
+        },
+        "A5": {
+          "answer": true,
+          "timestamp": "2025-11-13T14:46:18.956Z"
+        },
+        "A6": {
           "answer": false,
-          "timestamp": "2025-11-13T11:31:07.757Z",
+          "timestamp": "2025-11-13T14:46:20.188Z",
+          "issue": {
+            "photo": null,
+            "comment": "",
+            "isCritical": false
+          }
+        }
+      },
+      "B": {
+        "B1-1": {
+          "answer": true,
+          "timestamp": "2025-11-13T14:46:25.669Z"
+        },
+        "B1-2": {
+          "answer": true,
+          "timestamp": "2025-11-13T14:46:26.957Z"
+        },
+        "B1-3": {
+          "answer": false,
+          "timestamp": "2025-11-13T14:46:29.285Z",
+          "issue": {
+            "photo": null,
+            "comment": "",
+            "isCritical": false
+          }
+        },
+        "B1-4": {
+          "answer": true,
+          "timestamp": "2025-11-13T14:46:30.517Z"
+        },
+        "B1-5": {
+          "answer": true,
+          "timestamp": "2025-11-13T14:46:31.717Z"
+        },
+        "B1-6": {
+          "answer": false,
+          "timestamp": "2025-11-13T14:46:32.301Z",
           "issue": {
             "photo": null,
             "comment": "",
@@ -170,51 +115,428 @@
         },
         "B2-1": {
           "answer": true,
-          "timestamp": "2025-11-13T11:31:10.694Z"
+          "timestamp": "2025-11-13T14:46:33.852Z"
         },
         "B2-2": {
           "answer": true,
-          "timestamp": "2025-11-13T11:31:11.455Z"
+          "timestamp": "2025-11-13T14:46:34.828Z"
         },
         "B2-3": {
-          "answer": true,
-          "timestamp": "2025-11-13T11:31:12.526Z"
+          "answer": false,
+          "timestamp": "2025-11-13T14:46:35.908Z",
+          "issue": {
+            "photo": null,
+            "comment": "",
+            "isCritical": false
+          }
         },
         "B2-4": {
           "answer": true,
-          "timestamp": "2025-11-13T11:31:14.061Z"
-        },
-        "B2-5": {
-          "answer": true,
-          "timestamp": "2025-11-13T11:31:14.653Z"
+          "timestamp": "2025-11-13T14:46:36.980Z"
         },
         "B2-6": {
           "answer": true,
-          "timestamp": "2025-11-13T11:31:15.670Z"
+          "timestamp": "2025-11-13T14:46:37.908Z"
+        }
+      },
+      "C": {
+        "C6": {
+          "answer": false,
+          "timestamp": "2025-11-13T14:46:40.245Z",
+          "issue": {
+            "photo": null,
+            "comment": "",
+            "isCritical": false
+          }
+        },
+        "C5": {
+          "answer": false,
+          "timestamp": "2025-11-13T14:46:41.484Z",
+          "issue": {
+            "photo": null,
+            "comment": "",
+            "isCritical": false
+          }
+        },
+        "C4": {
+          "answer": true,
+          "timestamp": "2025-11-13T14:46:42.148Z"
+        },
+        "C3": {
+          "answer": true,
+          "timestamp": "2025-11-13T14:46:43.164Z"
+        },
+        "C2": {
+          "answer": false,
+          "timestamp": "2025-11-13T14:46:44.054Z",
+          "issue": {
+            "photo": null,
+            "comment": "",
+            "isCritical": false
+          }
+        },
+        "C1": {
+          "answer": true,
+          "timestamp": "2025-11-13T14:46:44.708Z"
+        }
+      }
+    },
+    "finalScore": 2,
+    "finalComment": "не очень",
+    "issuesSummary": {
+      "totalIssues": 9,
+      "criticalIssues": 0,
+      "issuesWithPhotos": 0,
+      "issuesWithComments": 0
+    }
+  },
+  {
+    "id": 1763047402207,
+    "timestamp": "2025-11-13T15:23:22.207Z",
+    "user": {
+      "firstName": "Петр",
+      "lastName": "Петров",
+      "role": "checker"
+    },
+    "location": "Производственный цех",
+    "blocks": {
+      "A": {
+        "A1": {
+          "answer": true,
+          "timestamp": "2025-11-13T15:22:16.239Z"
+        },
+        "A2": {
+          "answer": true,
+          "timestamp": "2025-11-13T15:22:17.583Z"
+        },
+        "A3": {
+          "answer": false,
+          "timestamp": "2025-11-13T15:22:18.464Z",
+          "issue": {
+            "photo": null,
+            "comment": "",
+            "isCritical": false
+          }
+        },
+        "A4": {
+          "answer": false,
+          "timestamp": "2025-11-13T15:22:20.158Z",
+          "issue": {
+            "photo": null,
+            "comment": "",
+            "isCritical": false
+          }
+        },
+        "A5": {
+          "answer": true,
+          "timestamp": "2025-11-13T15:22:21.120Z"
+        },
+        "A6": {
+          "answer": false,
+          "timestamp": "2025-11-13T15:22:22.255Z",
+          "issue": {
+            "photo": null,
+            "comment": "",
+            "isCritical": false
+          }
+        }
+      },
+      "B": {
+        "B1-1": {
+          "answer": true,
+          "timestamp": "2025-11-13T15:22:27.143Z"
+        },
+        "B1-2": {
+          "answer": false,
+          "timestamp": "2025-11-13T15:22:28.438Z",
+          "issue": {
+            "photo": null,
+            "comment": "",
+            "isCritical": false
+          }
+        },
+        "B1-3": {
+          "answer": true,
+          "timestamp": "2025-11-13T15:22:30.399Z"
+        },
+        "B1-4": {
+          "answer": true,
+          "timestamp": "2025-11-13T15:22:32.575Z"
+        },
+        "B1-5": {
+          "answer": false,
+          "timestamp": "2025-11-13T15:22:33.478Z",
+          "issue": {
+            "photo": null,
+            "comment": "",
+            "isCritical": false
+          }
+        },
+        "B1-6": {
+          "answer": false,
+          "timestamp": "2025-11-13T15:22:35.303Z",
+          "issue": {
+            "photo": null,
+            "comment": "",
+            "isCritical": false
+          }
+        },
+        "B2-1": {
+          "answer": true,
+          "timestamp": "2025-11-13T15:22:36.703Z"
+        },
+        "B2-2": {
+          "answer": false,
+          "timestamp": "2025-11-13T15:22:39.623Z",
+          "issue": {
+            "photo": null,
+            "comment": "",
+            "isCritical": false
+          }
+        },
+        "B2-3": {
+          "answer": true,
+          "timestamp": "2025-11-13T15:22:41.646Z"
+        },
+        "B2-4": {
+          "answer": true,
+          "timestamp": "2025-11-13T15:22:42.335Z"
+        },
+        "B2-5": {
+          "answer": true,
+          "timestamp": "2025-11-13T15:22:43.728Z"
+        },
+        "B2-6": {
+          "answer": true,
+          "timestamp": "2025-11-13T15:22:44.927Z"
         }
       },
       "C": {
         "C6": {
           "answer": true,
-          "timestamp": "2025-11-13T11:31:19.221Z"
+          "timestamp": "2025-11-13T15:22:50.935Z"
         },
         "C5": {
           "answer": true,
-          "timestamp": "2025-11-13T11:31:20.318Z"
+          "timestamp": "2025-11-13T15:22:58.046Z"
         },
         "C4": {
           "answer": true,
-          "timestamp": "2025-11-13T11:31:20.870Z"
+          "timestamp": "2025-11-13T15:23:01.232Z"
+        },
+        "C3": {
+          "answer": false,
+          "timestamp": "2025-11-13T15:23:01.959Z",
+          "issue": {
+            "photo": null,
+            "comment": "",
+            "isCritical": false
+          }
+        },
+        "C2": {
+          "answer": true,
+          "timestamp": "2025-11-13T15:23:03.591Z"
+        },
+        "C1": {
+          "answer": true,
+          "timestamp": "2025-11-13T15:23:05.735Z"
+        }
+      }
+    },
+    "finalScore": 3,
+    "finalComment": "нормально\n",
+    "issuesSummary": {
+      "totalIssues": 8,
+      "criticalIssues": 0,
+      "issuesWithPhotos": 0,
+      "issuesWithComments": 0
+    }
+  },
+  {
+    "id": 1763052618590,
+    "timestamp": "2025-11-13T16:50:18.590Z",
+    "user": {
+      "firstName": "Иван",
+      "lastName": "Иванов",
+      "role": "checker"
+    },
+    "location": "Производственный цех",
+    "blocks": {
+      "A": {
+        "A1": {
+          "answer": true,
+          "timestamp": "2025-11-13T16:49:53.809Z"
+        },
+        "A2": {
+          "answer": true,
+          "timestamp": "2025-11-13T16:49:55.240Z"
+        },
+        "A3": {
+          "answer": true,
+          "timestamp": "2025-11-13T16:49:55.893Z"
+        },
+        "A4": {
+          "answer": true,
+          "timestamp": "2025-11-13T16:49:57.209Z"
+        },
+        "A5": {
+          "answer": false,
+          "timestamp": "2025-11-13T16:49:57.893Z",
+          "issue": {
+            "photo": null,
+            "comment": "123333",
+            "isCritical": true
+          }
+        },
+        "A6": {
+          "answer": true,
+          "timestamp": "2025-11-13T16:50:04.778Z"
         }
       }
     },
     "finalScore": 4,
-    "finalComment": "всё хорошо",
+    "finalComment": "geggege\n",
     "issuesSummary": {
-      "totalIssues": 4,
-      "criticalIssues": 0,
+      "totalIssues": 1,
+      "criticalIssues": 1,
       "issuesWithPhotos": 0,
-      "issuesWithComments": 0
+      "issuesWithComments": 1
+    }
+  },
+  {
+    "id": 1763088832447,
+    "timestamp": "2025-11-14T02:53:52.447Z",
+    "user": {
+      "firstName": "Иван",
+      "lastName": "Иванов",
+      "role": "checker"
+    },
+    "location": "Производственный цех",
+    "blocks": {
+      "A": {
+        "A1": {
+          "answer": false,
+          "timestamp": "2025-11-14T02:51:47.237Z",
+          "issue": {
+            "photo": "/photo-problems/problem-1763088738095-194453156.jpg",
+            "comment": "слишком круто",
+            "isCritical": false,
+            "problemId": 1,
+            "timestamp": "2025-11-14T02:52:18.104Z"
+          }
+        },
+        "A2": {
+          "answer": true,
+          "timestamp": "2025-11-14T02:52:28.335Z"
+        },
+        "A3": {
+          "answer": true,
+          "timestamp": "2025-11-14T02:52:29.947Z"
+        },
+        "A4": {
+          "answer": true,
+          "timestamp": "2025-11-14T02:52:31.005Z"
+        },
+        "A5": {
+          "answer": true,
+          "timestamp": "2025-11-14T02:52:32.848Z"
+        },
+        "A6": {
+          "answer": true,
+          "timestamp": "2025-11-14T02:52:34.363Z"
+        }
+      },
+      "B": {
+        "B2-1": {
+          "answer": true,
+          "timestamp": "2025-11-14T02:52:37.113Z"
+        },
+        "B2-2": {
+          "answer": true,
+          "timestamp": "2025-11-14T02:52:38.451Z"
+        },
+        "B2-3": {
+          "answer": true,
+          "timestamp": "2025-11-14T02:52:39.405Z"
+        },
+        "B2-4": {
+          "answer": true,
+          "timestamp": "2025-11-14T02:52:41.321Z"
+        },
+        "B2-5": {
+          "answer": true,
+          "timestamp": "2025-11-14T02:52:42.318Z"
+        },
+        "B2-6": {
+          "answer": true,
+          "timestamp": "2025-11-14T02:52:43.385Z"
+        },
+        "B1-6": {
+          "answer": true,
+          "timestamp": "2025-11-14T02:52:47.858Z"
+        },
+        "B1-5": {
+          "answer": true,
+          "timestamp": "2025-11-14T02:52:50.028Z"
+        },
+        "B1-4": {
+          "answer": true,
+          "timestamp": "2025-11-14T02:52:51.047Z"
+        },
+        "B1-3": {
+          "answer": true,
+          "timestamp": "2025-11-14T02:52:53.092Z"
+        },
+        "B1-2": {
+          "answer": true,
+          "timestamp": "2025-11-14T02:52:54.990Z"
+        },
+        "B1-1": {
+          "answer": true,
+          "timestamp": "2025-11-14T02:52:56.297Z"
+        }
+      },
+      "C": {
+        "C6": {
+          "answer": false,
+          "timestamp": "2025-11-14T02:53:02.821Z",
+          "issue": {
+            "photo": "/photo-problems/problem-1763088805413-493277322.png",
+            "comment": "Хороший человек попался",
+            "isCritical": true,
+            "problemId": 2,
+            "timestamp": "2025-11-14T02:53:25.421Z"
+          }
+        },
+        "C5": {
+          "answer": true,
+          "timestamp": "2025-11-14T02:53:29.516Z"
+        },
+        "C4": {
+          "answer": true,
+          "timestamp": "2025-11-14T02:53:31.000Z"
+        },
+        "C3": {
+          "answer": true,
+          "timestamp": "2025-11-14T02:53:32.016Z"
+        },
+        "C1": {
+          "answer": true,
+          "timestamp": "2025-11-14T02:53:34.870Z"
+        },
+        "C2": {
+          "answer": true,
+          "timestamp": "2025-11-14T02:53:36.108Z"
+        }
+      }
+    },
+    "finalScore": 4,
+    "finalComment": "вцелом неплохо",
+    "issuesSummary": {
+      "totalIssues": 2,
+      "criticalIssues": 1,
+      "issuesWithPhotos": 2,
+      "issuesWithComments": 2
     }
   }
 ]

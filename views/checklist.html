@@ -578,7 +578,6 @@
         }
 
         function updateIssueDetailsSection(block, itemId, isYes) {
-            // Находим родительский элемент пункта
             const itemElement = document.querySelector(`[onclick*="selectAnswer('${block}', '${itemId}'"]`)?.closest('.checklist-item');
             if (!itemElement) return;
 
@@ -588,27 +587,28 @@
                 detailsSection = document.createElement('div');
                 detailsSection.className = 'issue-details';
                 detailsSection.innerHTML = `
-                        <div class="photo-section">
-                            <strong>📷 Фотография проблемы:</strong>
-                            <div>
-                                <button type="button" class="take-photo-btn" onclick="openCamera('${block}', '${itemId}')">
-                                    📸 Сделать фото
-                                </button>
-                                <button type="button" class="remove-photo-btn" onclick="removePhoto('${block}', '${itemId}')" style="display: none;">
-                                    ❌ Удалить фото
-                                </button>
-                            </div>
-                            <img class="photo-preview" alt="Предпросмотр фото">
-                        </div>
-                        <div class="comment-section">
-                            <strong>💬 Комментарий к проблеме:</strong>
-                            <textarea class="comment-textarea" placeholder="Опишите проблему подробнее..." onchange="updateComment('${block}', '${itemId}', this.value)"></textarea>
-                        </div>
-                        <div class="critical-checkbox">
-                            <input type="checkbox" id="critical_${block}_${itemId}" onchange="updateCriticalFlag('${block}', '${itemId}', this.checked)">
-                            <label for="critical_${block}_${itemId}" class="critical-label">⚠️ Критическая ошибка</label>
-                        </div>
-                    `;
+            <div class="photo-section">
+                <strong>📷 Фотография проблемы:</strong>
+                <div>
+                    <button type="button" class="take-photo-btn" onclick="openCamera('${block}', '${itemId}', '${blockAnswers[block][itemId].text || itemId}')">
+                        📸 Сделать фото
+                    </button>
+                    <button type="button" class="remove-photo-btn" onclick="removeProblemPhoto('${block}', '${itemId}')" style="display: none;">
+                        ❌ Удалить фото
+                    </button>
+                </div>
+                <img class="photo-preview" alt="Предпросмотр фото" style="display: none;">
+                <div id="problemInfo_${block}_${itemId}" style="margin-top: 10px;"></div>
+            </div>
+            <div class="comment-section">
+                <strong>💬 Комментарий к проблеме:</strong>
+                <textarea class="comment-textarea" placeholder="Опишите проблему подробнее..." onchange="updateComment('${block}', '${itemId}', this.value)"></textarea>
+            </div>
+            <div class="critical-checkbox">
+                <input type="checkbox" id="critical_${block}_${itemId}" onchange="updateCriticalFlag('${block}', '${itemId}', this.checked)">
+                <label for="critical_${block}_${itemId}" class="critical-label">⚠️ Критическая ошибка</label>
+            </div>
+        `;
                 itemElement.appendChild(detailsSection);
             }
 
@@ -617,6 +617,7 @@
                     detailsSection.classList.remove('active');
                 } else {
                     detailsSection.classList.add('active');
+
                     // Восстанавливаем сохраненные данные
                     const issueData = blockAnswers[block][itemId].issue;
                     if (issueData) {
@@ -624,11 +625,24 @@
                         const removeBtn = detailsSection.querySelector('.remove-photo-btn');
                         const textarea = detailsSection.querySelector('.comment-textarea');
                         const checkbox = detailsSection.querySelector('input[type="checkbox"]');
+                        const problemInfo = detailsSection.querySelector(`#problemInfo_${block}_${itemId}`);
 
                         if (issueData.photo) {
                             photoPreview.src = issueData.photo;
-                            photoPreview.classList.add('visible');
+                            photoPreview.style.display = 'block';
                             removeBtn.style.display = 'inline-block';
+
+                            // Показываем информацию о проблеме
+                            if (problemInfo) {
+                                problemInfo.innerHTML = `
+                            <div style="background: #e7f3ff; padding: 8px; border-radius: 5px; font-size: 12px;">
+                                <strong>📋 Информация о проблеме:</strong><br>
+                                ID: ${issueData.problemId || 'Нет данных'}<br>
+                                ${issueData.isCritical ? '🚨 КРИТИЧЕСКАЯ ОШИБКА' : '⚠️ Стандартная проблема'}<br>
+                                ${issueData.timestamp ? 'Время: ' + new Date(issueData.timestamp).toLocaleString('ru-RU') : ''}
+                            </div>
+                        `;
+                            }
                         }
 
                         if (textarea) textarea.value = issueData.comment || '';
@@ -768,15 +782,136 @@
             img.style.display = 'none';
         }
 
-        // Функции для работы с фотографиями
-        function openCamera(block, itemId) {
-            alert('Функция камеры будет реализована в следующей версии. Пока можно использовать загрузку файла.');
-            const input = document.createElement('input');
-            input.type = 'file';
-            input.accept = 'image/*';
-            input.onchange = (e) => handleFileUpload(e, block, itemId);
-            input.click();
+        // Функция для открытия камеры/загрузки фото
+        function openCamera(block, itemId, itemText) {
+            // Создаем модальное окно для загрузки фото
+            const modalHtml = `
+        <div class="modal-overlay" id="photoModal">
+            <div class="modal-content">
+                <div class="modal-title">📷 Загрузка фотографии проблемы</div>
+                
+                <div style="margin-bottom: 15px;">
+                    <strong>Пункт:</strong> ${itemText}
+                </div>
+
+                <div class="form-group">
+                    <label style="display: block; margin-bottom: 5px; font-weight: bold;">Фотография проблемы:</label>
+                    <input type="file" id="photoInput" accept="image/*" capture="camera" style="width: 100%; padding: 10px; border: 2px dashed #dee2e6; border-radius: 5px;">
+                    <small style="color: #666;">Можно сделать фото или выбрать из галереи</small>
+                </div>
+
+                <div class="form-group">
+                    <label style="display: block; margin-bottom: 5px; font-weight: bold;">Комментарий к проблеме:</label>
+                    <textarea id="problemComment" placeholder="Опишите проблему подробнее..." style="width: 100%; height: 80px; padding: 10px; border: 1px solid #dee2e6; border-radius: 5px; resize: vertical;"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label style="display: flex; align-items: center; margin-bottom: 15px;">
+                        <input type="checkbox" id="isCritical" style="margin-right: 8px; transform: scale(1.2);">
+                        <span style="color: #dc3545; font-weight: bold;">⚠️ Критическая ошибка</span>
+                    </label>
+                </div>
+
+                <div class="modal-buttons">
+                    <button class="modal-btn secondary" onclick="closePhotoModal()">Отмена</button>
+                    <button class="modal-btn primary" onclick="uploadProblemPhoto('${block}', '${itemId}', '${itemText.replace(/'/g, "\\'")}')">📤 Загрузить фото</button>
+                </div>
+
+                <div id="photoPreview" style="margin-top: 15px; text-align: center; display: none;">
+                    <img id="previewImage" style="max-width: 100%; max-height: 200px; border: 2px solid #dee2e6; border-radius: 5px;">
+                </div>
+            </div>
+        </div>
+    `;
+
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+            // Превью фото
+            document.getElementById('photoInput').addEventListener('change', function (e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function (e) {
+                        document.getElementById('previewImage').src = e.target.result;
+                        document.getElementById('photoPreview').style.display = 'block';
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
         }
+
+        // Закрытие модального окна
+        function closePhotoModal() {
+            const modal = document.getElementById('photoModal');
+            if (modal) {
+                modal.remove();
+            }
+        }
+
+        // Загрузка фотографии проблемы
+        async function uploadProblemPhoto(block, itemId, itemText) {
+            const fileInput = document.getElementById('photoInput');
+            const comment = document.getElementById('problemComment').value;
+            const isCritical = document.getElementById('isCritical').checked;
+
+            if (!fileInput.files[0]) {
+                alert('Пожалуйста, выберите фотографию проблемы');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('photo', fileInput.files[0]);
+            formData.append('userId', JSON.parse(localStorage.getItem('user')).id);
+            formData.append('blockId', block);
+            formData.append('itemId', itemId);
+            formData.append('comment', comment);
+            formData.append('isCritical', isCritical);
+            formData.append('inspectionId', Date.now()); // Временный ID
+
+            try {
+                const response = await fetch('/api/upload-problem-photo', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    alert('✅ Фотография проблемы успешно загружена!');
+
+                    // Обновляем данные в блоке ответов
+                    updateProblemDataInBlock(block, itemId, result.problemReport);
+
+                    closePhotoModal();
+                } else {
+                    alert('❌ Ошибка: ' + result.message);
+                }
+            } catch (error) {
+                console.error('Ошибка загрузки фото:', error);
+                alert('❌ Ошибка загрузки фотографии');
+            }
+        }
+
+        // Обновление данных проблемы в блоке
+        function updateProblemDataInBlock(block, itemId, problemReport) {
+            if (!blockAnswers[block]) blockAnswers[block] = {};
+            if (!blockAnswers[block][itemId]) blockAnswers[block][itemId] = {};
+
+            // Сохраняем данные проблемы
+            blockAnswers[block][itemId].issue = {
+                photo: problemReport.filePath,
+                comment: problemReport.comment,
+                isCritical: problemReport.isCritical,
+                problemId: problemReport.id,
+                timestamp: problemReport.timestamp
+            };
+
+            // Сохраняем в localStorage
+            localStorage.setItem('blockAnswers', JSON.stringify(blockAnswers));
+
+            // Обновляем отображение
+            updateIssueDetailsSection(block, itemId, false);
+        }  input.click();
 
         function handleFileUpload(event, block, itemId) {
             const file = event.target.files[0];
@@ -835,6 +970,16 @@
                 blockAnswers[block][itemId].issue.isCritical = isCritical;
             }
             localStorage.setItem('blockAnswers', JSON.stringify(blockAnswers));
+        }
+        // Удаление фотографии проблемы
+        function removeProblemPhoto(block, itemId) {
+            if (confirm('Удалить фотографию проблемы?')) {
+                if (blockAnswers[block] && blockAnswers[block][itemId] && blockAnswers[block][itemId].issue) {
+                    delete blockAnswers[block][itemId].issue;
+                    localStorage.setItem('blockAnswers', JSON.stringify(blockAnswers));
+                    updateIssueDetailsSection(block, itemId, false);
+                }
+            }
         }
     </script>
 </body>

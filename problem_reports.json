@@ -1,0 +1,30 @@
+[
+  {
+    "id": 1,
+    "photoId": 1,
+    "fileName": "problem-1763088738095-194453156.jpg",
+    "filePath": "/photo-problems/problem-1763088738095-194453156.jpg",
+    "userId": "undefined",
+    "blockId": "A",
+    "itemId": "A1",
+    "inspectionId": "1763088738091",
+    "comment": "слишком круто",
+    "isCritical": false,
+    "timestamp": "2025-11-14T02:52:18.104Z",
+    "status": "active"
+  },
+  {
+    "id": 2,
+    "photoId": 2,
+    "fileName": "problem-1763088805413-493277322.png",
+    "filePath": "/photo-problems/problem-1763088805413-493277322.png",
+    "userId": "undefined",
+    "blockId": "C",
+    "itemId": "C6",
+    "inspectionId": "1763088805404",
+    "comment": "Хороший человек попался",
+    "isCritical": true,
+    "timestamp": "2025-11-14T02:53:25.421Z",
+    "status": "active"
+  }
+]

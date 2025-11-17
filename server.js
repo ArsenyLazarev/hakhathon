@@ -827,6 +827,247 @@ app.put('/api/checklists/:blockId/sections/:sectionIndex/items/:itemIndex', (req
         });
     }
 });
+const multer = require('multer');
+
+// Настройка multer для загрузки файлов
+const storage = multer.diskStorage({
+    destination: function (req, file, cb) {
+        cb(null, 'photo-problems/');
+    },
+    filename: function (req, file, cb) {
+        // Генерируем уникальное имя файла
+        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+        cb(null, 'problem-' + uniqueSuffix + path.extname(file.originalname));
+    }
+});
+
+const upload = multer({
+    storage: storage,
+    limits: {
+        fileSize: 5 * 1024 * 1024 // 5MB лимит
+    },
+    fileFilter: function (req, file, cb) {
+        // Проверяем что это изображение
+        if (file.mimetype.startsWith('image/')) {
+            cb(null, true);
+        } else {
+            cb(new Error('Можно загружать только изображения!'), false);
+        }
+    }
+});
+
+// Загрузка фотографии проблемы
+app.post('/api/upload-problem-photo', upload.single('photo'), async (req, res) => {
+    try {
+        const { userId, blockId, itemId, comment, isCritical, inspectionId } = req.body;
+
+        if (!req.file) {
+            return res.status(400).json({
+                success: false,
+                message: 'Файл не загружен'
+            });
+        }
+
+        // Загружаем существующие отчеты о проблемах
+        let problemReports = [];
+        try {
+            const data = fs.readFileSync('problem_reports.json', 'utf8');
+            problemReports = JSON.parse(data);
+        } catch (error) {
+            // Файл не существует, создадим пустой массив
+            problemReports = [];
+        }
+
+        // Создаем новый отчет о проблеме
+        const problemReport = {
+            id: problemReports.length + 1,
+            photoId: problemReports.length + 1,
+            fileName: req.file.filename,
+            filePath: `/photo-problems/${req.file.filename}`,
+            userId: userId,
+            blockId: blockId,
+            itemId: itemId,
+            inspectionId: inspectionId,
+            comment: comment || '',
+            isCritical: isCritical === 'true',
+            timestamp: new Date().toISOString(),
+            status: 'active' // active, resolved
+        };
+
+        // Добавляем в массив и сохраняем
+        problemReports.push(problemReport);
+        fs.writeFileSync('problem_reports.json', JSON.stringify(problemReports, null, 2));
+
+        res.json({
+            success: true,
+            message: 'Фотография проблемы сохранена',
+            problemReport: problemReport
+        });
+
+    } catch (error) {
+        console.error('❌ Ошибка загрузки фото:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Ошибка загрузки фотографии'
+        });
+    }
+});
+
+// Получение всех отчетов о проблемах
+app.get('/api/problem-reports', (req, res) => {
+    try {
+        let problemReports = [];
+        try {
+            const data = fs.readFileSync('problem_reports.json', 'utf8');
+            problemReports = JSON.parse(data);
+        } catch (error) {
+            problemReports = [];
+        }
+
+        res.json({
+            success: true,
+            problemReports: problemReports
+        });
+    } catch (error) {
+        console.error('❌ Ошибка получения отчетов:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Ошибка получения отчетов о проблемах'
+        });
+    }
+});
+
+// Обслуживание статических файлов из папки photo-problems
+app.use('/photo-problems', express.static('photo-problems'));
+
+// API для обновления статуса проблемы (решена)
+app.put('/api/problem-reports/:problemId/resolve', (req, res) => {
+    const { problemId } = req.params;
+
+    try {
+        let problemReports = [];
+        try {
+            const data = fs.readFileSync('problem_reports.json', 'utf8');
+            problemReports = JSON.parse(data);
+        } catch (error) {
+            problemReports = [];
+        }
+
+        const problemIndex = problemReports.findIndex(p => p.id == problemId);
+
+        if (problemIndex === -1) {
+            return res.status(404).json({
+                success: false,
+                message: 'Проблема не найдена'
+            });
+        }
+
+        problemReports[problemIndex].status = 'resolved';
+        problemReports[problemIndex].resolvedAt = new Date().toISOString();
+
+        fs.writeFileSync('problem_reports.json', JSON.stringify(problemReports, null, 2));
+
+        res.json({
+            success: true,
+            message: 'Проблема отмечена как решенная'
+        });
+    } catch (error) {
+        console.error('Ошибка обновления проблемы:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Ошибка обновления статуса проблемы'
+        });
+    }
+});
+
+// API для открытия проблемы снова
+app.put('/api/problem-reports/:problemId/reopen', (req, res) => {
+    const { problemId } = req.params;
+
+    try {
+        let problemReports = [];
+        try {
+            const data = fs.readFileSync('problem_reports.json', 'utf8');
+            problemReports = JSON.parse(data);
+        } catch (error) {
+            problemReports = [];
+        }
+
+        const problemIndex = problemReports.findIndex(p => p.id == problemId);
+
+        if (problemIndex === -1) {
+            return res.status(404).json({
+                success: false,
+                message: 'Проблема не найдена'
+            });
+        }
+
+        problemReports[problemIndex].status = 'active';
+        problemReports[problemIndex].reopenedAt = new Date().toISOString();
+
+        fs.writeFileSync('problem_reports.json', JSON.stringify(problemReports, null, 2));
+
+        res.json({
+            success: true,
+            message: 'Проблема открыта снова'
+        });
+    } catch (error) {
+        console.error('Ошибка обновления проблемы:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Ошибка обновления статуса проблемы'
+        });
+    }
+});
+
+// API для удаления проблемы
+app.delete('/api/problem-reports/:problemId', (req, res) => {
+    const { problemId } = req.params;
+
+    try {
+        let problemReports = [];
+        try {
+            const data = fs.readFileSync('problem_reports.json', 'utf8');
+            problemReports = JSON.parse(data);
+        } catch (error) {
+            problemReports = [];
+        }
+
+        const problemIndex = problemReports.findIndex(p => p.id == problemId);
+
+        if (problemIndex === -1) {
+            return res.status(404).json({
+                success: false,
+                message: 'Проблема не найдена'
+            });
+        }
+
+        // Удаляем файл фото
+        const problem = problemReports[problemIndex];
+        try {
+            if (fs.existsSync(`photo-problems/${problem.fileName}`)) {
+                fs.unlinkSync(`photo-problems/${problem.fileName}`);
+            }
+        } catch (fileError) {
+            console.error('Ошибка удаления файла:', fileError);
+        }
+
+        problemReports.splice(problemIndex, 1);
+
+        fs.writeFileSync('problem_reports.json', JSON.stringify(problemReports, null, 2));
+
+        res.json({
+            success: true,
+            message: 'Проблема удалена'
+        });
+    } catch (error) {
+        console.error('Ошибка удаления проблемы:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Ошибка удаления проблемы'
+        });
+    }
+});
 
 // Запускаем на всех интерфейсах
 app.listen(PORT, '0.0.0.0', () => {
